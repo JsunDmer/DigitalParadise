@@ -46,6 +46,13 @@ export default function CompareGame() {
     []
   );
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      speakText('哪边更多呢？数一数吧');
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [pair, speakText]);
+
   const handleSelect = useCallback(
     (side: 'left' | 'right') => {
       if (selectedSide !== null) return;

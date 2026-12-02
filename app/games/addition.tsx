@@ -33,6 +33,13 @@ export default function AdditionGame() {
   useEffect(() => initGame(), [initGame]);
 
   useEffect(() => {
+    const timer = setTimeout(() => {
+      speakText(`${num1} 加 ${num2} 等于几？`);
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [num1, num2, speakText]);
+
+  useEffect(() => {
     if (!isCompleted || !isCorrect) return;
     speakText(`太棒了！${num1}加${num2}等于${num1 + num2}！`);
     const timer = setTimeout(() => nextLevel(), 1800);

@@ -51,6 +51,13 @@ export default function CountingGame() {
     return () => clearTimeout(timer);
   }, [isCompleted, targetNumber, nextLevel, playSuccess, speakText]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      speakText(`数到${targetNumber}，开始数吧！`);
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [targetNumber, speakText]);
+
   const handleBack = () => router.back();
 
   const itemsPerRow = Math.max(1, Math.min(isLandscape ? 6 : isTablet ? 5 : 4, targetNumber));
