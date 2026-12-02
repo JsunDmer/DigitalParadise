@@ -14,7 +14,6 @@ import Header from '@/components/layout/Header';
 import { SettingSwitch } from '@/components/ui';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import {
-  CURRENT_VERSION_CODE,
   CURRENT_VERSION_NAME,
   checkForUpdate,
   downloadAndInstallApk,
@@ -59,7 +58,7 @@ export default function SettingsScreen() {
       if (!update) {
         Alert.alert(
           '已是最新版本',
-          `当前版本 ${CURRENT_VERSION_NAME}（build ${CURRENT_VERSION_CODE}）`,
+          `当前版本 v${CURRENT_VERSION_NAME}`,
         );
         return;
       }
@@ -105,8 +104,8 @@ export default function SettingsScreen() {
                 <Text style={styles.itemIcon}>ℹ️</Text>
               </View>
               <Text style={styles.itemLabel}>当前版本</Text>
-              <Text style={styles.itemValue}>
-                v{CURRENT_VERSION_NAME}（build {CURRENT_VERSION_CODE}）
+              <Text style={styles.itemValue} numberOfLines={1}>
+                v{CURRENT_VERSION_NAME}
               </Text>
             </View>
             <TouchableOpacity
