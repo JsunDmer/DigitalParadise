@@ -2,21 +2,24 @@ import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { colors, borderRadius, elementSpacing } from '@/theme';
+import { colors, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
 import GameItem from '@/components/game/GameItem';
-import CompletionModal from '@/components/game/CompletionModal';
 import { useCountingGameStore, CountingItem } from '@/stores';
 import { useSound, useSpeech } from '@/hooks';
 
 const GAME_ITEMS = ['🍎', '🍊', '🍋', '🍇', '🍓', '🌟', '🎈', '🎁', '🧸'];
+const TABLET_BREAKPOINT = 600;
+
+const pickRandomIcon = () => GAME_ITEMS[Math.floor(Math.random() * GAME_ITEMS.length)];
+const getRandomTarget = () => Math.floor(Math.random() * 8) + 3;
 
 export default function CountingGame() {
   const router = useRouter();
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
-  const targetNumberSize = Math.min(72, Math.max(48, Math.floor(Math.min(width, height) * 0.16)));
-  const [showModal, setShowModal] = useState(false);
+  const isTablet = Math.min(width, height) >= TABLET_BREAKPOINT;
+  const targetNumberSize = Math.min(76, Math.max(48, Math.floor(Math.min(width, height) * 0.16)));
   const [itemIcon, setItemIcon] = useState('🍎');
   const { playClick, playSuccess } = useSound();
   const { speakNumber, speakText } = useSpeech();
@@ -26,63 +29,56 @@ export default function CountingGame() {
     items,
     currentCount,
     isCompleted,
-    level,
-    stars,
     initGame,
     clickItem,
     nextLevel,
-    resetGame,
   } = useCountingGameStore();
 
   useEffect(() => {
-    const randomIcon = GAME_ITEMS[Math.floor(Math.random() * GAME_ITEMS.length)];
+    const randomIcon = pickRandomIcon();
     setItemIcon(randomIcon);
     initGame(getRandomTarget(), randomIcon);
-  }, []);
+  }, [initGame]);
 
   useEffect(() => {
-    if (isCompleted) {
-      speakText(`太棒了！你数到了${targetNumber}！`);
-      const timer = setTimeout(() => setShowModal(true), 2000);
-      return () => clearTimeout(timer);
-    }
-  }, [isCompleted, speakText, targetNumber]);
+    if (!isCompleted) return;
+    playSuccess();
+    speakText(`太棒了！你数到了${targetNumber}！`);
+    const timer = setTimeout(() => {
+      nextLevel();
+      setItemIcon(pickRandomIcon());
+    }, 1800);
+    return () => clearTimeout(timer);
+  }, [isCompleted, targetNumber, nextLevel, playSuccess, speakText]);
 
   const handleBack = () => router.back();
 
-  const handleContinue = () => {
-    setShowModal(false);
-    nextLevel();
-    setItemIcon(GAME_ITEMS[Math.floor(Math.random() * GAME_ITEMS.length)]);
-  };
-
-  const handleRestart = () => {
-    setShowModal(false);
-    setItemIcon(GAME_ITEMS[Math.floor(Math.random() * GAME_ITEMS.length)]);
-    resetGame();
-  };
-
-  const getRandomTarget = () => Math.floor(Math.random() * 8) + 3;
+  const itemsPerRow = Math.max(1, Math.min(isLandscape ? 6 : isTablet ? 5 : 4, targetNumber));
+  const itemGap = spacing.sm;
+  const maxContentWidth = Math.min(width, isTablet ? 900 : 760) - elementSpacing.normal * 2;
+  const itemSize = Math.max(
+    52,
+    Math.floor(Math.min(96, (maxContentWidth - itemGap * (itemsPerRow - 1)) / itemsPerRow))
+  );
 
   const renderItems = () => {
-    const itemsPerRow = Math.min(isLandscape ? 6 : 4, targetNumber);
     const rows: CountingItem[][] = [];
     for (let i = 0; i < items.length; i += itemsPerRow) {
       rows.push(items.slice(i, i + itemsPerRow));
     }
     return rows.map((row, rowIndex) => (
-      <View key={rowIndex} style={styles.itemRow}>
+      <View key={rowIndex} style={[styles.itemRow, { marginBottom: itemGap, gap: itemGap }]}>
         {row.map((item) => (
           <GameItem
             key={item.id}
             icon={itemIcon}
+            size={itemSize}
             isClicked={item.isClicked}
             onPress={() => {
               playClick();
               clickItem(item.id);
               const currentNumber = items.filter((i) => i.isClicked || i.id === item.id).length;
               speakNumber(currentNumber);
-              playSuccess();
             }}
             testID={`game-item-${item.id}`}
           />
@@ -106,7 +102,7 @@ export default function CountingGame() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Header title="🔢 数数乐园" showBack onBackPress={handleBack} />
 
       <View style={[styles.targetCard, isLandscape && styles.targetCardLandscape]}>
@@ -121,34 +117,65 @@ export default function CountingGame() {
         <View style={styles.itemsGrid}>{renderItems()}</View>
       </ScrollView>
 
-      <View style={[styles.counterArea, isLandscape && styles.counterAreaLandscape]}>
+      <View style={styles.counterArea}>
         <Text style={styles.counterLabel}>当前计数: {currentCount}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.counterBlocksContainer}>
           {renderCounterBlocks()}
         </ScrollView>
       </View>
-
-      <CompletionModal visible={showModal} title="太棒了!" description={`你数到了${targetNumber}！`} stars={0} buttonText="再来一次" onClose={handleRestart} onContinue={handleContinue} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  targetCard: { height: 140, backgroundColor: colors.surface, marginHorizontal: elementSpacing.normal, marginVertical: elementSpacing.normal, borderRadius: borderRadius.xl, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 4 },
-  targetCardLandscape: { height: 120 },
+  targetCard: {
+    width: '90%',
+    maxWidth: 560,
+    alignSelf: 'center',
+    minHeight: 140,
+    backgroundColor: colors.surface,
+    marginVertical: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  targetCardLandscape: { minHeight: 110, paddingVertical: spacing.xs },
   targetLabel: { fontSize: 18, color: colors.text.secondary, marginBottom: 4 },
-  targetNumber: { fontSize: 72, fontWeight: 'bold', color: colors.game.count, lineHeight: 80 },
+  targetNumber: { fontWeight: 'bold', color: colors.game.count },
   targetHint: { fontSize: 14, color: colors.text.secondary, marginTop: 4 },
   gameArea: { flex: 1, paddingHorizontal: elementSpacing.normal },
-  gameAreaContent: { paddingVertical: elementSpacing.normal, flexGrow: 1 },
+  gameAreaContent: { paddingVertical: spacing.sm, flexGrow: 1, justifyContent: 'center' },
   itemsGrid: { alignItems: 'center' },
-  itemRow: { flexDirection: 'row', justifyContent: 'center', marginBottom: elementSpacing.normal, gap: elementSpacing.normal },
-  counterArea: { height: 100, backgroundColor: colors.surface, borderTopLeftRadius: borderRadius.xl, borderTopRightRadius: borderRadius.xl, paddingHorizontal: elementSpacing.normal, paddingVertical: 8, shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 4 },
-  counterAreaLandscape: { height: 84 },
+  itemRow: { flexDirection: 'row', justifyContent: 'center' },
+  counterArea: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: borderRadius.xl,
+    borderTopRightRadius: borderRadius.xl,
+    paddingHorizontal: elementSpacing.normal,
+    paddingVertical: spacing.xs,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
   counterLabel: { fontSize: 20, fontWeight: 'bold', color: colors.text.primary, marginBottom: 6, textAlign: 'center' },
-  counterBlocksContainer: { flexDirection: 'row', gap: 6, paddingHorizontal: 8 },
-  counterBlock: { width: 48, height: 48, borderRadius: borderRadius.md, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+  counterBlocksContainer: { flexDirection: 'row', gap: 6, paddingHorizontal: 8, paddingBottom: 4 },
+  counterBlock: {
+    width: 48,
+    height: 48,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   counterBlockActive: { backgroundColor: colors.success },
   counterNumber: { fontSize: 20, fontWeight: 'bold', color: colors.text.primary },
   counterCheck: { position: 'absolute', bottom: 2, right: 2, fontSize: 12, color: colors.surface, fontWeight: 'bold' },

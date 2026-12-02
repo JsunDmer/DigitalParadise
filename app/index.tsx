@@ -1,0 +1,140 @@
+import React, { useEffect } from 'react';
+import {
+  Alert,
+  Platform,
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  useWindowDimensions,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter, type Href } from 'expo-router';
+import { colors, fontSizes, fontWeights, elementSpacing, spacing, pageMargin, layout, iconSizes } from '@/theme';
+import { GameCard } from '@/components/ui';
+import { checkForUpdate, downloadAndInstallApk } from '@/services/updateService';
+
+const GAMES = [
+  { id: 'counting', icon: '🔢', title: '数数乐园', color: colors.game.count, route: '/games/counting' },
+  { id: 'matching', icon: '🎯', title: '数字配对', color: colors.game.match, route: '/matching-game' },
+  { id: 'compare', icon: '⚖️', title: '比大小', color: colors.game.compare, route: '/games/compare' },
+  { id: 'addition', icon: '➕', title: '趣味加法', color: colors.game.addition, route: '/games/addition' },
+];
+
+const TABLET_BREAKPOINT = 700;
+const CONTENT_MAX_WIDTH = 840;
+
+let startupUpdateCheckStarted = false;
+
+export default function HomeScreen() {
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const isWide = width >= TABLET_BREAKPOINT;
+  const cardWidth = isWide ? '23%' : '48%';
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' || startupUpdateCheckStarted) return;
+    startupUpdateCheckStarted = true;
+
+    const timer = setTimeout(() => {
+      checkForUpdate()
+        .then((update) => {
+          if (!update) return;
+          Alert.alert(`发现新版本 ${update.versionName}`, '是否立即下载并安装？', [
+            { text: '以后再说', style: 'cancel' },
+            {
+              text: '立即更新',
+              onPress: () => {
+                Alert.alert('正在下载更新', '下载完成后将自动打开安装界面');
+                downloadAndInstallApk(update).catch(() => {
+                  Alert.alert('更新失败', '请前往「家长设置」手动重试');
+                });
+              },
+            },
+          ]);
+        })
+        .catch(() => {});
+    }, 2500);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <View style={styles.contentWrapper}>
+        <View style={styles.header}>
+          <View style={styles.logoContainer}>
+            <Text style={styles.logoEmoji}>🔢</Text>
+            <Text style={styles.logoText} numberOfLines={1}>数字乐园</Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => router.push('/settings')}
+            style={styles.settingsButton}
+            accessibilityRole="button"
+            accessibilityLabel="家长设置"
+          >
+            <Text style={styles.settingsIcon}>⚙️</Text>
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <Text style={styles.sectionTitle}>🎮 选择游戏</Text>
+          <View style={styles.gamesGrid}>
+            {GAMES.map((game) => (
+              <GameCard
+                key={game.id}
+                icon={game.icon}
+                title={game.title}
+                color={game.color}
+                onPress={() => router.push(game.route as Href)}
+                style={{ width: cardWidth }}
+                accessibilityLabel={`进入${game.title}`}
+              />
+            ))}
+          </View>
+        </ScrollView>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  contentWrapper: { flex: 1, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
+  header: {
+    height: layout.header,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: pageMargin.mobile,
+  },
+  logoContainer: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
+  logoEmoji: { fontSize: iconSizes.medium, marginRight: 8 },
+  logoText: { fontSize: fontSizes.title.small, fontWeight: fontWeights.bold, color: colors.primary },
+  settingsButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  settingsIcon: { fontSize: 26 },
+  scrollView: { flex: 1 },
+  scrollContent: {
+    paddingHorizontal: pageMargin.mobile,
+    paddingTop: elementSpacing.normal,
+    paddingBottom: elementSpacing.relaxed,
+  },
+  sectionTitle: {
+    fontSize: fontSizes.button.medium,
+    fontWeight: fontWeights.bold,
+    color: colors.text.primary,
+    marginBottom: elementSpacing.normal,
+  },
+  gamesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: elementSpacing.normal,
+    columnGap: spacing.sm,
+  },
+});

@@ -35,13 +35,13 @@ export async function initDatabase() {
 
 export function getDatabase() {
   return {
-    getAllAsync: async (key: string) => {
+    getAllAsync: async <T>(key: string, _params?: unknown[]): Promise<T[]> => {
       const data = await AsyncStorage.getItem(key);
-      return data ? JSON.parse(data) : [];
+      return data ? (JSON.parse(data) as T[]) : [];
     },
-    getFirstAsync: async (key: string) => {
+    getFirstAsync: async <T>(key: string, _params?: unknown[]): Promise<T | null> => {
       const data = await AsyncStorage.getItem(key);
-      const arr = data ? JSON.parse(data) : [];
+      const arr = data ? (JSON.parse(data) as T[]) : [];
       return arr[0] || null;
     },
     runAsync: async (key: string, value: any) => {

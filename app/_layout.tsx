@@ -3,8 +3,8 @@ if (typeof WeakRef === 'undefined') {
   require('@ungap/weakrefs');
 }
 
-import { useEffect, useState } from 'react';
-import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { View, Text, ActivityIndicator, StyleSheet, TouchableOpacity } from 'react-native';
 import { Stack } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { colors } from '@/theme';
@@ -21,7 +21,7 @@ export default function RootLayout() {
     return '未知错误，请稍后重试';
   };
 
-  const prepare = async () => {
+  const prepare = useCallback(async () => {
     const perfStart = markPerfStart('app_bootstrap_ms');
     setError(null);
     setIsReady(false);
@@ -31,7 +31,6 @@ export default function RootLayout() {
       if (!result.success) {
         setError(result.error || '初始化失败，请重试');
         markPerfEnd('app_bootstrap_ms', perfStart);
-        setIsInitializing(false);
         return;
       }
       setIsReady(true);
@@ -43,18 +42,26 @@ export default function RootLayout() {
     } finally {
       setIsInitializing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    ScreenOrientation.unlockAsync();
+    ScreenOrientation.unlockAsync().catch(() => {});
     prepare();
-  }, []);
+  }, [prepare]);
 
   if (error) {
     return (
       <View style={styles.errorContainer}>
         <Text style={styles.errorText}>应用启动失败</Text>
         <Text style={styles.errorDetail}>{error}</Text>
+        <TouchableOpacity
+          style={styles.retryButton}
+          onPress={prepare}
+          accessibilityRole="button"
+          accessibilityLabel="重试"
+        >
+          <Text style={styles.retryText}>重试</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -70,7 +77,8 @@ export default function RootLayout() {
 
   return (
     <Stack>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="settings" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="matching-game" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="games/counting" options={{ headerShown: false }} />
       <Stack.Screen name="games/sequence" options={{ headerShown: false, animation: 'slide_from_right' }} />
@@ -86,4 +94,14 @@ const styles = StyleSheet.create({
   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background, padding: 20 },
   errorText: { fontSize: 18, fontWeight: 'bold', color: colors.error, marginBottom: 8 },
   errorDetail: { fontSize: 14, color: colors.text.secondary, textAlign: 'center' },
+  retryButton: {
+    marginTop: 20,
+    minWidth: 140,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  retryText: { color: colors.surface, fontSize: 18, fontWeight: 'bold' },
 });

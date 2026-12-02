@@ -1,5 +1,5 @@
 import React from 'react';
-import { Animated, Easing } from 'react-native';
+import { Animated, Easing, ViewStyle } from 'react-native';
 import { ANIMATION } from './constants';
 
 export const useButtonPressAnimation = () => {
@@ -346,7 +346,7 @@ export const useFadeAnimation = (initialOpacity = 1) => {
 export const useSlideAnimation = (direction: 'left' | 'right' | 'up' | 'down' = 'up') => {
   const translateValue = React.useRef(new Animated.Value(100)).current;
 
-  const animatedStyle = {
+  const animatedStyle: { transform: NonNullable<ViewStyle['transform']> } = {
     transform: [],
   };
 

@@ -1,149 +1,192 @@
-import { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { colors, fontSizes, fontWeights, borderRadius, elementSpacing } from '@/theme';
+import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
-import CompletionModal from '@/components/game/CompletionModal';
 import { useSound, useSpeech } from '@/hooks';
 
 const ITEM_ICONS = ['🍎', '🍊', '🍋', '🍇', '🍓', '⭐'];
+const TABLET_BREAKPOINT = 700;
 
 const generatePair = (): { left: number; right: number } => {
   const min = 1;
   const max = 10;
-  const num1 = Math.floor(Math.random() * (max - min + 1)) + min;
-  let num2 = Math.floor(Math.random() * (max - min + 1)) + min;
-  while (num1 === num2) {
-    num2 = Math.floor(Math.random() * (max - min + 1)) + min;
+  const left = Math.floor(Math.random() * (max - min + 1)) + min;
+  let right = Math.floor(Math.random() * (max - min + 1)) + min;
+  while (right === left) {
+    right = Math.floor(Math.random() * (max - min + 1)) + min;
   }
-  return num1 < num2 ? { left: num1, right: num2 } : { left: num1, right: num2 };
+  return { left, right };
 };
 
-const renderItems = (count: number, icon: string) => {
-  const items = [];
-  for (let i = 0; i < count; i++) {
-    items.push(<Text key={i} style={styles.itemIcon}>{icon}</Text>);
-  }
-  return items;
-};
+const renderItems = (count: number, icon: string) =>
+  Array.from({ length: count }, (_, index) => (
+    <Text key={index} style={styles.itemIcon}>{icon}</Text>
+  ));
 
 export default function CompareGame() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const isWide = width > 500;
-  const [pair, setPair] = useState(generatePair());
+  const isTablet = width >= TABLET_BREAKPOINT;
+  const [pair, setPair] = useState(generatePair);
   const [selectedSide, setSelectedSide] = useState<'left' | 'right' | null>(null);
-  const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
-  const [showModal, setShowModal] = useState(false);
   const [totalCorrect, setTotalCorrect] = useState(0);
-  const [itemIcon] = useState(ITEM_ICONS[Math.floor(Math.random() * ITEM_ICONS.length)]);
+  const [itemIcon, setItemIcon] = useState(() => ITEM_ICONS[Math.floor(Math.random() * ITEM_ICONS.length)]);
   const { playSuccess, playError } = useSound();
   const { speakText } = useSpeech();
+  const nextQuestionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const correctAnswer = pair.left > pair.right ? 'left' : 'right';
+  const correctAnswer: 'left' | 'right' = pair.left > pair.right ? 'left' : 'right';
 
-  const handleSelect = useCallback((side: 'left' | 'right') => {
-    if (selectedSide !== null) return;
-    setSelectedSide(side);
-    const isAnswerCorrect = side === correctAnswer;
-    setIsCorrect(isAnswerCorrect);
+  useEffect(
+    () => () => {
+      if (nextQuestionTimer.current) clearTimeout(nextQuestionTimer.current);
+    },
+    []
+  );
 
-    if (isAnswerCorrect) {
-      playSuccess();
-      setTotalCorrect(totalCorrect + 1);
-      speakText('正确！');
-      setTimeout(() => {
-        setPair(generatePair());
-        setSelectedSide(null);
-        setIsCorrect(null);
-      }, 1000);
-    } else {
-      playError();
-      speakText('再试试！');
-      setTimeout(() => {
-        setShowModal(true);
-      }, 1000);
-    }
-  }, [selectedSide, correctAnswer, totalCorrect, playSuccess, playError, speakText]);
+  const handleSelect = useCallback(
+    (side: 'left' | 'right') => {
+      if (selectedSide !== null) return;
+      setSelectedSide(side);
 
-  const handleBack = () => router.back();
+      const isAnswerCorrect = side === correctAnswer;
+      if (isAnswerCorrect) {
+        playSuccess();
+        setTotalCorrect((count) => count + 1);
+        speakText('太棒了，答对了！');
+      } else {
+        playError();
+        speakText(`再数一数，${correctAnswer === 'left' ? '左边' : '右边'}更多哦`);
+      }
 
-  const handleRestart = () => {
-    setShowModal(false);
-    setTotalCorrect(0);
-    setPair(generatePair());
-    setSelectedSide(null);
-    setIsCorrect(null);
+      nextQuestionTimer.current = setTimeout(
+        () => {
+          setPair(generatePair());
+          setItemIcon(ITEM_ICONS[Math.floor(Math.random() * ITEM_ICONS.length)]);
+          setSelectedSide(null);
+        },
+        isAnswerCorrect ? 1600 : 2600
+      );
+    },
+    [selectedSide, correctAnswer, playSuccess, playError, speakText]
+  );
+
+  const revealed = selectedSide !== null;
+
+  const getSideStyle = (side: 'left' | 'right') => {
+    if (!revealed) return [styles.sideCard, isTablet && styles.sideCardTablet];
+    if (side === correctAnswer) return [styles.sideCard, isTablet && styles.sideCardTablet, styles.sideCorrect];
+    if (side === selectedSide) return [styles.sideCard, isTablet && styles.sideCardTablet, styles.sideWrong];
+    return [styles.sideCard, isTablet && styles.sideCardTablet];
   };
 
-  const leftStyles = selectedSide === 'left' ? (isCorrect !== null && correctAnswer === 'left' ? [styles.sideCard, styles.sideCorrect] : [styles.sideCard, styles.sideWrong]) : [styles.sideCard];
-  const rightStyles = selectedSide === 'right' ? (isCorrect !== null && correctAnswer === 'right' ? [styles.sideCard, styles.sideCorrect] : [styles.sideCard, styles.sideWrong]) : [styles.sideCard];
-
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <Header title="⚖️ 比大小" showBack onBackPress={handleBack} />
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <Header title="⚖️ 比大小" showBack onBackPress={() => router.back()} />
 
-      <View style={[styles.content, isWide && styles.contentWide]}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.questionText}>哪边物品更多？</Text>
 
-        <View style={[styles.sidesContainer, isWide && styles.sidesContainerWide]}>
+        <View style={styles.sidesContainer}>
           <TouchableOpacity
-            style={leftStyles}
+            style={getSideStyle('left')}
             onPress={() => handleSelect('left')}
-            disabled={selectedSide !== null}
-            activeOpacity={0.8}
+            disabled={revealed}
+            activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityLabel="选择左边"
           >
             <View style={styles.itemsRow}>{renderItems(pair.left, itemIcon)}</View>
-            <Text style={styles.numberText}>{pair.left}</Text>
+            {revealed && <Text style={styles.numberText}>{pair.left}</Text>}
           </TouchableOpacity>
 
           <Text style={styles.vsText}>VS</Text>
 
           <TouchableOpacity
-            style={rightStyles}
+            style={getSideStyle('right')}
             onPress={() => handleSelect('right')}
-            disabled={selectedSide !== null}
-            activeOpacity={0.8}
+            disabled={revealed}
+            activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityLabel="选择右边"
           >
             <View style={styles.itemsRow}>{renderItems(pair.right, itemIcon)}</View>
-            <Text style={styles.numberText}>{pair.right}</Text>
+            {revealed && <Text style={styles.numberText}>{pair.right}</Text>}
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.scoreText}>正确: {totalCorrect} 题</Text>
-      </View>
-
-      <CompletionModal
-        visible={showModal}
-        title="游戏结束"
-        description={`你答对了 ${totalCorrect} 题！`}
-        stars={0}
-        buttonText="再玩一次"
-        onClose={handleRestart}
-        onContinue={handleRestart}
-      />
+        <Text style={styles.scoreText}>答对: {totalCorrect} 题</Text>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  content: { flex: 1, padding: elementSpacing.normal, justifyContent: 'center' },
-  contentWide: { flexDirection: 'row', alignItems: 'center' },
-  questionText: { fontSize: fontSizes.title.small, fontWeight: fontWeights.bold, color: colors.text.primary, textAlign: 'center', marginBottom: elementSpacing.xl },
-  sidesContainer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: elementSpacing.lg },
-  sidesContainerWide: { flex: 1 },
-  sideCard: { backgroundColor: colors.surface, borderRadius: borderRadius.xl, padding: elementSpacing.lg, alignItems: 'center', minWidth: 120, minHeight: 150, justifyContent: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 3 },
+  content: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
+    padding: elementSpacing.normal,
+    justifyContent: 'center',
+  },
+  questionText: {
+    fontSize: fontSizes.title.small,
+    fontWeight: fontWeights.bold,
+    color: colors.text.primary,
+    textAlign: 'center',
+    marginBottom: spacing.xl,
+  },
+  sidesContainer: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    justifyContent: 'center',
+    gap: spacing.md,
+  },
+  sideCard: {
+    flex: 1,
+    minHeight: 180,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.xl,
+    padding: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  sideCardTablet: { minHeight: 240, padding: spacing.lg },
   sideCorrect: { backgroundColor: colors.success },
   sideWrong: { backgroundColor: colors.error },
-  itemsRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 4, marginBottom: elementSpacing.tight },
-  itemIcon: { fontSize: 24 },
-  numberText: { fontSize: 36, fontWeight: fontWeights.bold, color: colors.game.compare },
-  vsText: { fontSize: fontSizes.title.small, fontWeight: fontWeights.bold, color: colors.text.secondary },
-  scoreText: { fontSize: fontSizes.body.large, color: colors.text.secondary, textAlign: 'center', marginTop: elementSpacing.xl },
+  itemsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: elementSpacing.tight,
+  },
+  itemIcon: { fontSize: 22 },
+  numberText: {
+    fontSize: 32,
+    fontWeight: fontWeights.bold,
+    color: colors.text.primary,
+  },
+  vsText: {
+    alignSelf: 'center',
+    fontSize: fontSizes.body.large,
+    fontWeight: fontWeights.bold,
+    color: colors.text.secondary,
+  },
+  scoreText: {
+    fontSize: fontSizes.body.large,
+    color: colors.text.secondary,
+    textAlign: 'center',
+    marginTop: spacing.xl,
+  },
 });

@@ -51,7 +51,7 @@ export default function SequenceGameScreen() {
   ));
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Header title="🔗 数字接龙" showBack onBackPress={handleBackPress} />
 
       <View style={[styles.hintArea, isLandscape && styles.hintAreaLandscape]}>
@@ -68,7 +68,7 @@ export default function SequenceGameScreen() {
         </View>
       </View>
 
-      <CompletionModal visible={showModal} title="太棒了！" description="你完成了数字接龙！" stars={0} buttonText="再来一次" onClose={handleClose} onContinue={handleContinue} />
+      <CompletionModal visible={showModal} title="太棒了！" description="你完成了数字接龙！" buttonText="再来一次" onClose={handleClose} onContinue={handleContinue} />
     </SafeAreaView>
   );
 }

@@ -18,24 +18,6 @@ function run() {
   const checks = [
     () =>
       assertIncludes(
-        'src/stores/useAchievementStore.ts',
-        "'first_game'",
-        '成就检查必须覆盖 first_game'
-      ),
-    () =>
-      assertIncludes(
-        'src/services/initService.ts',
-        'perfectScores: stars >= 5 ? 1 : 0',
-        '完美分数口径必须与五星一致'
-      ),
-    () =>
-      assertIncludes(
-        'app/(tabs)/achievements.tsx',
-        'ACHIEVEMENTS.length',
-        '成就总数展示必须使用定义总数'
-      ),
-    () =>
-      assertIncludes(
         'src/stores/useMatchingGameStore.ts',
         'getPairsByLevel',
         '配对玩法需具备按关卡提升难度'

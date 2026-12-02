@@ -8,7 +8,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { colors } from '../../theme/colors';
-import { borderRadius, gameItem } from '../../theme/spacing';
+import { borderRadius } from '../../theme/spacing';
 import { fontWeights } from '../../theme/typography';
 
 interface NumberCardProps {
@@ -19,6 +19,7 @@ interface NumberCardProps {
   disabled?: boolean;
   style?: ViewStyle;
   testID?: string;
+  fontSize?: number;
 }
 
 export default function NumberCard({
@@ -29,6 +30,7 @@ export default function NumberCard({
   disabled = false,
   style,
   testID,
+  fontSize = 40,
 }: NumberCardProps) {
   const flipAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(1)).current;
@@ -95,14 +97,14 @@ export default function NumberCard({
       activeOpacity={0.8}
       style={style}
       accessibilityRole="button"
-      accessibilityLabel={`数字卡片${number}`}
+      accessibilityLabel={isClicked ? `数字${number}` : '未翻开的卡片'}
       accessibilityHint={isMatched ? '已匹配成功' : '点击翻开并尝试配对'}
     >
       <View style={styles.container}>
         <Animated.View
           style={[styles.card, styles.cardFront, frontAnimatedStyle]}
         >
-          <Text style={styles.number}>{number}</Text>
+          <Text style={[styles.question, { fontSize: Math.round(fontSize * 0.9) }]}>?</Text>
         </Animated.View>
         <Animated.View
           style={[
@@ -112,7 +114,7 @@ export default function NumberCard({
             backAnimatedStyle,
           ]}
         >
-          <Text style={styles.number}>{number}</Text>
+          <Text style={[styles.number, { fontSize }]}>{number}</Text>
           {isMatched && (
             <View style={styles.checkmarkContainer}>
               <Text style={styles.checkmark}>✓</Text>
@@ -126,8 +128,8 @@ export default function NumberCard({
 
 const styles = StyleSheet.create({
   container: {
-    width: gameItem.card.width,
-    height: gameItem.card.height,
+    width: '100%',
+    height: '100%',
   },
   card: {
     position: 'absolute',
@@ -144,16 +146,19 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   cardFront: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.game.match,
   },
   cardBack: {
-    backgroundColor: colors.game.match,
+    backgroundColor: colors.surface,
   },
   cardMatched: {
     backgroundColor: colors.success,
   },
+  question: {
+    fontWeight: fontWeights.bold,
+    color: colors.surface,
+  },
   number: {
-    fontSize: 48,
     fontWeight: fontWeights.bold,
     color: colors.text.primary,
   },

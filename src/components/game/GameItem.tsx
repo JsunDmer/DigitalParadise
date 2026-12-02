@@ -7,7 +7,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { colors } from '../../theme/colors';
-import { borderRadius, iconSizes, gameItem } from '../../theme/spacing';
+import { borderRadius } from '../../theme/spacing';
 
 interface GameItemProps {
   icon: string;
@@ -16,6 +16,7 @@ interface GameItemProps {
   disabled?: boolean;
   style?: ViewStyle;
   testID?: string;
+  size?: number;
 }
 
 export default function GameItem({
@@ -25,6 +26,7 @@ export default function GameItem({
   disabled = false,
   style,
   testID,
+  size = 72,
 }: GameItemProps) {
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const checkmarkAnim = useRef(new Animated.Value(0)).current;
@@ -78,6 +80,8 @@ export default function GameItem({
     }
   };
 
+  const checkmarkSize = Math.round(size * 0.28);
+
   return (
     <TouchableOpacity
       testID={testID}
@@ -92,16 +96,24 @@ export default function GameItem({
       <Animated.View
         style={[
           styles.container,
+          {
+            width: size,
+            height: size,
+            borderRadius: Math.max(12, Math.round(size * 0.26)),
+          },
           isClicked && styles.clickedContainer,
           { transform: [{ scale: scaleAnim }] },
         ]}
       >
-        <Text style={styles.icon}>{icon}</Text>
+        <Text style={{ fontSize: Math.round(size * 0.64) }}>{icon}</Text>
         {isClicked && (
           <Animated.View
             style={[
               styles.checkmarkContainer,
               {
+                width: checkmarkSize,
+                height: checkmarkSize,
+                borderRadius: checkmarkSize / 2,
                 opacity: checkmarkAnim,
                 transform: [
                   {
@@ -114,7 +126,7 @@ export default function GameItem({
               },
             ]}
           >
-            <Text style={styles.checkmark}>✓</Text>
+            <Text style={[styles.checkmark, { fontSize: Math.round(checkmarkSize * 0.7) }]}>✓</Text>
           </Animated.View>
         )}
       </Animated.View>
@@ -124,8 +136,6 @@ export default function GameItem({
 
 const styles = StyleSheet.create({
   container: {
-    width: 72,
-    height: 72,
     borderRadius: borderRadius.lg,
     backgroundColor: colors.surface,
     alignItems: 'center',
@@ -139,23 +149,16 @@ const styles = StyleSheet.create({
   clickedContainer: {
     backgroundColor: colors.success,
   },
-  icon: {
-    fontSize: 48,
-  },
   checkmarkContainer: {
     position: 'absolute',
     bottom: 4,
     right: 4,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   checkmark: {
     color: colors.success,
-    fontSize: 14,
     fontWeight: 'bold',
   },
 });

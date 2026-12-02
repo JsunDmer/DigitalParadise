@@ -18,6 +18,7 @@ export interface AdditionGameState {
 interface AdditionGameActions {
   initGame: () => void;
   selectAnswer: (answer: number) => void;
+  clearSelection: () => void;
   resetGame: () => void;
   nextLevel: () => void;
   calculateStars: () => number;
@@ -106,6 +107,8 @@ export const useAdditionGameStore = create<AdditionGameStore>((set, get) => ({
       stars: isCorrect ? 5 : 0,
     });
   },
+
+  clearSelection: () => set({ selectedAnswer: null, isCorrect: null }),
 
   resetGame: () => {
     const { num1, num2 } = generateProblem(1);

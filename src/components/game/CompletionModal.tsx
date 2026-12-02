@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { View, Text, StyleSheet, Modal, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Modal, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated';
 import { colors } from '@/theme';
 import BounceAnimation from '../animations/BounceAnimation';
@@ -8,13 +8,21 @@ interface CompletionModalProps {
   visible: boolean;
   title?: string;
   description?: string;
-  stars?: number;
   buttonText?: string;
   onClose: () => void;
   onContinue?: () => void;
 }
 
-export default function CompletionModal({ visible, title = '太棒了!', description = '你完成了这一轮！', stars = 0, buttonText = '再来一次', onClose, onContinue }: CompletionModalProps) {
+export default function CompletionModal({
+  visible,
+  title = '太棒了!',
+  description = '你完成了这一轮！',
+  buttonText = '再来一次',
+  onClose,
+  onContinue,
+}: CompletionModalProps) {
+  const { height } = useWindowDimensions();
+  const compact = height < 560;
   const scale = useSharedValue(0);
   const opacity = useSharedValue(0);
 
@@ -28,22 +36,40 @@ export default function CompletionModal({ visible, title = '太棒了!', descrip
     }
   }, [visible, opacity, scale]);
 
-  const modalAnimatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }], opacity: opacity.value }));
+  const modalAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+    opacity: opacity.value,
+  }));
 
-  const handleContinue = () => onContinue ? onContinue() : onClose();
+  const handleContinue = () => (onContinue ? onContinue() : onClose());
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.overlay}>
         <Animated.View style={[styles.modalContainer, modalAnimatedStyle]}>
-          <BounceAnimation duration={600} bounceHeight={15}>
-            <Text style={styles.emoji}>🎉</Text>
-          </BounceAnimation>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.description}>{description}</Text>
-          <Pressable style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]} onPress={handleContinue} accessibilityRole="button" accessibilityLabel={buttonText}>
-            <Text style={styles.buttonText}>{buttonText}</Text>
-          </Pressable>
+          <ScrollView
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+            bounces={false}
+          >
+            <BounceAnimation duration={600} bounceHeight={compact ? 8 : 15}>
+              <Text style={[styles.emoji, compact && styles.emojiCompact]}>🎉</Text>
+            </BounceAnimation>
+            <Text style={[styles.title, compact && styles.titleCompact]}>{title}</Text>
+            <Text style={[styles.description, compact && styles.descriptionCompact]}>{description}</Text>
+            <Pressable
+              style={({ pressed }) => [
+                styles.button,
+                compact && styles.buttonCompact,
+                pressed && styles.buttonPressed,
+              ]}
+              onPress={handleContinue}
+              accessibilityRole="button"
+              accessibilityLabel={buttonText}
+            >
+              <Text style={[styles.buttonText, compact && styles.buttonTextCompact]}>{buttonText}</Text>
+            </Pressable>
+          </ScrollView>
         </Animated.View>
       </View>
     </Modal>
@@ -51,12 +77,63 @@ export default function CompletionModal({ visible, title = '太棒了!', descrip
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', paddingHorizontal: '5%' },
-  modalContainer: { width: '90%', backgroundColor: colors.surface, borderRadius: 32, paddingVertical: 40, paddingHorizontal: 24, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.25, shadowRadius: 24, elevation: 10 },
-  emoji: { fontSize: 120, marginBottom: 16 },
-  title: { fontSize: 48, fontWeight: 'bold', color: colors.text.primary, marginBottom: 12, textAlign: 'center' },
-  description: { fontSize: 28, color: colors.text.secondary, marginBottom: 32, textAlign: 'center' },
-  button: { width: '100%', height: 80, backgroundColor: colors.primary, borderRadius: 24, alignItems: 'center', justifyContent: 'center', shadowColor: colors.primary, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 12, elevation: 5 },
+  overlay: {
+    flex: 1,
+    backgroundColor: colors.overlay,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+  },
+  modalContainer: {
+    width: '100%',
+    maxWidth: 420,
+    maxHeight: '88%',
+    backgroundColor: colors.surface,
+    borderRadius: 32,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 24,
+    elevation: 10,
+  },
+  content: {
+    paddingVertical: 32,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+  },
+  emoji: { fontSize: 110, marginBottom: 12 },
+  emojiCompact: { fontSize: 64, marginBottom: 4 },
+  title: {
+    fontSize: 44,
+    fontWeight: 'bold',
+    color: colors.text.primary,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  titleCompact: { fontSize: 30, marginBottom: 4 },
+  description: {
+    fontSize: 24,
+    color: colors.text.secondary,
+    marginBottom: 28,
+    textAlign: 'center',
+  },
+  descriptionCompact: { fontSize: 18, marginBottom: 16 },
+  button: {
+    width: '100%',
+    height: 76,
+    backgroundColor: colors.primary,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  buttonCompact: { height: 56 },
   buttonPressed: { transform: [{ scale: 0.95 }], opacity: 0.9 },
-  buttonText: { fontSize: 28, fontWeight: 'bold', color: colors.surface },
+  buttonText: { fontSize: 26, fontWeight: 'bold', color: colors.surface },
+  buttonTextCompact: { fontSize: 20 },
 });

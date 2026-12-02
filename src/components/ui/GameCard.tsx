@@ -2,19 +2,17 @@ import React, { useRef } from 'react';
 import {
   TouchableOpacity,
   Text,
+  View,
   StyleSheet,
   ViewStyle,
   Animated,
-  View,
 } from 'react-native';
-import { colors, borderRadius, fontSizes, fontWeights, iconSizes, elementSpacing } from '../../theme';
+import { colors, borderRadius, fontSizes, fontWeights, elementSpacing, spacing } from '../../theme';
 import { useSound } from '../../hooks';
 
 interface GameCardProps {
   icon: string;
   title: string;
-  stars?: number;
-  showStars?: boolean;
   onPress: () => void;
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -26,8 +24,6 @@ interface GameCardProps {
 export default function GameCard({
   icon,
   title,
-  stars = 0,
-  showStars = true,
   onPress,
   accessibilityLabel,
   accessibilityHint,
@@ -40,7 +36,7 @@ export default function GameCard({
 
   const handlePressIn = () => {
     Animated.spring(scaleAnim, {
-      toValue: 0.92,
+      toValue: 0.95,
       useNativeDriver: true,
       friction: 5,
       tension: 100,
@@ -54,18 +50,6 @@ export default function GameCard({
       friction: 5,
       tension: 100,
     }).start();
-  };
-
-  const renderStars = () => {
-    const starElements = [];
-    for (let i = 1; i <= 5; i++) {
-      starElements.push(
-        <Text key={i} style={styles.star}>
-          {i <= stars ? '⭐' : '☆'}
-        </Text>
-      );
-    }
-    return starElements;
   };
 
   const handlePress = () => {
@@ -88,8 +72,8 @@ export default function GameCard({
       >
         <View style={[styles.colorBar, { backgroundColor: color }]} />
         <Text style={styles.icon}>{icon}</Text>
-        <Text style={styles.title}>{title}</Text>
-        {showStars && <View style={styles.starsContainer}>{renderStars()}</View>}
+        <Text style={styles.title} numberOfLines={1}>{title}</Text>
+        <Text style={[styles.arrow, { color }]}>开始 ›</Text>
       </TouchableOpacity>
     </Animated.View>
   );
@@ -97,11 +81,12 @@ export default function GameCard({
 
 const styles = StyleSheet.create({
   card: {
-    flex: 1,
     backgroundColor: colors.surface,
     borderRadius: borderRadius.xl,
-    padding: elementSpacing.normal,
-    paddingTop: elementSpacing.relaxed,
+    overflow: 'hidden',
+    paddingVertical: elementSpacing.normal,
+    paddingHorizontal: spacing.sm,
+    minHeight: 150,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -109,34 +94,28 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 12,
     elevation: 4,
-    overflow: 'hidden',
   },
   colorBar: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    height: 4,
+    height: 5,
   },
   icon: {
-    fontSize: iconSizes.medium,
-    marginBottom: elementSpacing.tight / 2,
+    fontSize: 56,
+    marginBottom: spacing.xs,
   },
   title: {
-    fontSize: fontSizes.caption,
+    fontSize: fontSizes.body.medium,
     fontWeight: fontWeights.bold,
     color: colors.text.primary,
-    marginBottom: elementSpacing.tight / 2,
+    marginBottom: 4,
     textAlign: 'center',
   },
-  starsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  star: {
+  arrow: {
     fontSize: fontSizes.caption,
+    fontWeight: fontWeights.medium,
   },
   disabled: {
     opacity: 0.5,

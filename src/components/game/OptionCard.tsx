@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { colors } from '../../theme/colors';
 import { borderRadius } from '../../theme/spacing';
-import { fontSizes, fontWeights } from '../../theme/typography';
+import { fontWeights } from '../../theme/typography';
 
 interface OptionCardProps {
   number: number;
@@ -19,6 +19,7 @@ interface OptionCardProps {
   disabled?: boolean;
   style?: ViewStyle;
   testID?: string;
+  size?: number;
 }
 
 export default function OptionCard({
@@ -29,6 +30,7 @@ export default function OptionCard({
   disabled = false,
   style,
   testID,
+  size = 90,
 }: OptionCardProps) {
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const shakeAnim = useRef(new Animated.Value(0)).current;
@@ -124,6 +126,7 @@ export default function OptionCard({
       <Animated.View
         style={[
           ...getCardStyle(),
+          { width: size, height: Math.round(size * 1.12) },
           {
             transform: [
               { scale: scaleAnim },
@@ -132,7 +135,7 @@ export default function OptionCard({
           },
         ]}
       >
-        <Text style={styles.number}>{number}</Text>
+        <Text style={[styles.number, { fontSize: Math.round(size * 0.4) }]}>{number}</Text>
         {isSelected && isCorrect && (
           <View style={styles.checkmarkContainer}>
             <Text style={styles.checkmark}>✓</Text>
@@ -145,8 +148,6 @@ export default function OptionCard({
 
 const styles = StyleSheet.create({
   card: {
-    width: 90,
-    height: 100,
     borderRadius: borderRadius.lg,
     backgroundColor: colors.surface,
     alignItems: 'center',
@@ -164,7 +165,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.error,
   },
   number: {
-    fontSize: 36,
     fontWeight: fontWeights.bold,
     color: colors.text.primary,
   },
@@ -182,6 +182,6 @@ const styles = StyleSheet.create({
   checkmark: {
     color: colors.success,
     fontSize: 16,
-    fontWeight: fontWeights.bold,
+    fontWeight: 'bold',
   },
 });

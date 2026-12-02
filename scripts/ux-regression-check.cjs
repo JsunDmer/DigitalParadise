@@ -18,15 +18,15 @@ function run() {
   const checks = [
     () =>
       assertIncludes(
-        'app/(tabs)/index.tsx',
-        'FeedbackStateCard',
-        '首页必须接入统一状态反馈组件'
+        'app/index.tsx',
+        'GameCard',
+        '首页必须提供游戏入口卡片'
       ),
     () =>
       assertIncludes(
-        'app/(tabs)/achievements.tsx',
-        'FeedbackStateCard',
-        '成就页必须接入统一状态反馈组件'
+        'app/index.tsx',
+        'SafeAreaView',
+        '首页必须接入安全区'
       ),
     () =>
       assertIncludes(
@@ -48,27 +48,15 @@ function run() {
       ),
     () =>
       assertIncludes(
-        'app/(tabs)/_layout.tsx',
-        'useSafeAreaInsets',
-        'Tab栏必须根据安全区动态适配'
+        'app/settings.tsx',
+        'SettingSwitch',
+        '设置页必须使用统一开关组件'
       ),
     () =>
       assertIncludes(
-        'app/(tabs)/profile.tsx',
-        'KeyboardAvoidingView',
-        'Profile编辑弹窗必须支持键盘避让'
-      ),
-    () =>
-      assertIncludes(
-        'app/(tabs)/achievements.tsx',
-        'flexWrap',
-        '成就徽章区必须支持窄屏换行'
-      ),
-    () =>
-      assertIncludes(
-        'app/games/addition.tsx',
-        'useWindowDimensions',
-        '加法页需接入尺寸感知逻辑'
+        'src/services/audioService.ts',
+        'subscribe',
+        '音频必须单例管理并响应设置变化'
       ),
     () =>
       assertIncludes(
