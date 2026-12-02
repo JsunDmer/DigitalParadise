@@ -52,7 +52,7 @@ export default function SequenceGameScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <Header title="🔗 数字接龙" showBack onBackPress={handleBackPress} />
+      <Header title="" showBack onBackPress={handleBackPress} />
 
       <View style={[styles.hintArea, isLandscape && styles.hintAreaLandscape]}>
         <Text style={styles.hintTitle}>按顺序点击数字！</Text>

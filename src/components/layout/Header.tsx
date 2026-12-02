@@ -28,7 +28,7 @@ export default function Header({
       </View>
 
       <View style={styles.centerSection}>
-        <Text style={styles.title}>{title}</Text>
+        {title ? <Text style={styles.title}>{title}</Text> : null}
       </View>
 
       <View style={styles.rightSection}>

@@ -75,7 +75,7 @@ export default function MatchingGameScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <Header title="🎯 数字配对" showBack onBackPress={handleBackPress} />
+      <Header title="" showBack onBackPress={handleBackPress} />
       <View style={[styles.hintArea, isLandscape && styles.hintAreaLandscape]}>
         <Text style={styles.hintTitle}>找到相同的数字！</Text>
         <Text style={styles.hintSubtitle}>剩余: {remainingPairs} 对</Text>

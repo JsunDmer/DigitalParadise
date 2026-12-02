@@ -96,7 +96,7 @@ export default function AdditionGame() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <Header title="➕ 趣味加法" showBack onBackPress={handleBack} />
+      <Header title="" showBack onBackPress={handleBack} />
       <ScrollView style={styles.contentScroll} contentContainerStyle={styles.contentScrollContainer} showsVerticalScrollIndicator={false}>
         <View style={styles.storyCard}>
           <Text style={styles.storyText}>小明有 {num1} 个{itemIcon1}，又得到了 {num2} 个{itemIcon1}</Text>

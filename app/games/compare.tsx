@@ -84,7 +84,7 @@ export default function CompareGame() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <Header title="⚖️ 比大小" showBack onBackPress={() => router.back()} />
+      <Header title="" showBack onBackPress={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.questionText}>哪边物品更多？</Text>
