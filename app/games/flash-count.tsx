@@ -16,15 +16,21 @@ const getConfigByLevel = (level: number): { maxCount: number; showMs: number } =
   return { maxCount: 10, showMs: 1600 };
 };
 
-const generateOptions = (correct: number, maxCount: number): number[] => {
-  const maxOption = Math.max(10, maxCount);
-  const options = new Set<number>([correct]);
-  while (options.size < 6) {
-    const offset = Math.floor(Math.random() * 4) + 1;
-    const candidate = correct + (Math.random() > 0.5 ? offset : -offset);
-    if (candidate >= 1 && candidate <= maxOption) options.add(candidate);
+const shuffle = <T,>(list: T[]): T[] => {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return Array.from(options).sort(() => Math.random() - 0.5);
+  return copy;
+};
+
+const generateOptions = (correct: number, maxCount: number): number[] => {
+  const maxOption = Math.max(6, maxCount);
+  const pool = Array.from({ length: maxOption }, (_, index) => index + 1).filter(
+    (number) => number !== correct
+  );
+  return shuffle([correct, ...shuffle(pool).slice(0, 5)]);
 };
 
 interface FlashQuestion {

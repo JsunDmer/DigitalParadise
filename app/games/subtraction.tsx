@@ -23,14 +23,21 @@ const generateProblem = (level: number): { num1: number; num2: number } => {
   return { num1, num2 };
 };
 
-const generateOptions = (correct: number): number[] => {
-  const options = new Set<number>([correct]);
-  while (options.size < 6) {
-    const offset = Math.floor(Math.random() * 4) + 1;
-    const candidate = correct + (Math.random() > 0.5 ? offset : -offset);
-    if (candidate >= 0 && candidate <= 12) options.add(candidate);
+const shuffle = <T,>(list: T[]): T[] => {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return Array.from(options).sort(() => Math.random() - 0.5);
+  return copy;
+};
+
+const generateOptions = (correct: number): number[] => {
+  const maxOption = Math.max(12, correct);
+  const pool = Array.from({ length: maxOption + 1 }, (_, index) => index).filter(
+    (number) => number !== correct
+  );
+  return shuffle([correct, ...shuffle(pool).slice(0, 5)]);
 };
 
 const pickIcon = (): string => GAME_ITEMS[Math.floor(Math.random() * GAME_ITEMS.length)];
