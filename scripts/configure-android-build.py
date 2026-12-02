@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CI 用：prebuild 之后注入 release 签名、versionCode，并裁剪 CPU 架构。"""
+"""CI 用：prebuild 之后注入 release 签名、versionCode/versionName，并裁剪 CPU 架构。"""
 import os
 import re
 
@@ -18,11 +18,15 @@ RELEASE_SIGNING = """signingConfigs {
 
 def main():
     version_code = os.environ['VERSION_CODE']
+    version_name = os.environ['VERSION_NAME']
     with open(BUILD_GRADLE, encoding='utf-8') as f:
         src = f.read()
 
     src, count = re.subn(r'versionCode\s+\d+', f'versionCode {version_code}', src, count=1)
     assert count == 1, 'versionCode not found in build.gradle'
+
+    src, count = re.subn(r'versionName\s+"[^"]+"', f'versionName "{version_name}"', src, count=1)
+    assert count == 1, 'versionName not found in build.gradle'
 
     assert 'signingConfigs {' in src, 'signingConfigs not found in build.gradle'
     src = src.replace('signingConfigs {', RELEASE_SIGNING, 1)
@@ -59,7 +63,10 @@ def main():
     with open(GRADLE_PROPERTIES, 'w', encoding='utf-8') as f:
         f.write(props)
 
-    print(f'Configured versionCode={version_code}, signing, architectures={REACT_NATIVE_ARCHITECTURES}')
+    print(
+        f'Configured versionCode={version_code}, versionName={version_name}, '
+        f'signing, architectures={REACT_NATIVE_ARCHITECTURES}'
+    )
 
 
 if __name__ == '__main__':
