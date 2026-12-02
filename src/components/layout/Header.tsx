@@ -28,7 +28,16 @@ export default function Header({
       </View>
 
       <View style={styles.centerSection}>
-        {title ? <Text style={styles.title}>{title}</Text> : null}
+        {title ? (
+          <Text
+            style={styles.title}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+          >
+            {title}
+          </Text>
+        ) : null}
       </View>
 
       <View style={styles.rightSection}>
@@ -70,7 +79,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   title: {
-    fontSize: fontSizes.title.small,
+    fontSize: fontSizes.button.large,
     fontWeight: fontWeights.bold,
     color: colors.text.primary,
   },
