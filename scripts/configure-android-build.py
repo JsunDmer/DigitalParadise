@@ -27,6 +27,13 @@ def main():
     assert 'signingConfigs {' in src, 'signingConfigs not found in build.gradle'
     src = src.replace('signingConfigs {', RELEASE_SIGNING, 1)
 
+    ndk_block = f"""defaultConfig {{
+        ndk {{
+            abiFilters '{REACT_NATIVE_ARCHITECTURES}'
+        }}"""
+    assert 'defaultConfig {' in src, 'defaultConfig not found in build.gradle'
+    src = src.replace('defaultConfig {', ndk_block, 1)
+
     src, count = re.subn(
         r'(release\s*\{[^}]*?signingConfig\s+)signingConfigs\.debug',
         r'\1signingConfigs.release',
