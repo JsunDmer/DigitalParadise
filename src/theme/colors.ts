@@ -33,3 +33,10 @@ export const colors = {
 };
 
 export type ColorTheme = typeof colors;
+
+export function lighten(hex: string, amount: number): string {
+  const value = hex.replace('#', '');
+  const channels = [0, 2, 4].map((i) => parseInt(value.slice(i, i + 2), 16));
+  const mixed = channels.map((c) => Math.round(c + (255 - c) * amount));
+  return `#${mixed.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}

@@ -1,4 +1,4 @@
-import { colors, ColorTheme } from './colors';
+import { colors, ColorTheme, lighten } from './colors';
 import { typography, Typography, fontSizes, fontWeights } from './typography';
 import {
   spacing,
@@ -40,6 +40,7 @@ export type Theme = typeof theme;
 
 export {
   colors,
+  lighten,
   typography,
   fontSizes,
   fontWeights,

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import {
   Alert,
+  Image,
   Platform,
   View,
   Text,
@@ -11,15 +12,40 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
-import { colors, fontSizes, fontWeights, elementSpacing, spacing, pageMargin, layout, iconSizes } from '@/theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, fontSizes, fontWeights, elementSpacing, spacing, pageMargin, layout } from '@/theme';
 import { GameCard } from '@/components/ui';
 import { checkForUpdate, downloadAndInstallApk } from '@/services/updateService';
 
 const GAMES = [
-  { id: 'counting', icon: '🔢', title: '数数乐园', color: colors.game.count, route: '/games/counting' },
-  { id: 'matching', icon: '🎯', title: '数字配对', color: colors.game.match, route: '/matching-game' },
-  { id: 'compare', icon: '⚖️', title: '比大小', color: colors.game.compare, route: '/games/compare' },
-  { id: 'addition', icon: '➕', title: '趣味加法', color: colors.game.addition, route: '/games/addition' },
+  {
+    id: 'counting',
+    icon: require('../assets/game-icons/counting.png'),
+    title: '数数乐园',
+    color: colors.game.count,
+    route: '/games/counting',
+  },
+  {
+    id: 'matching',
+    icon: require('../assets/game-icons/matching.png'),
+    title: '数字配对',
+    color: colors.game.match,
+    route: '/matching-game',
+  },
+  {
+    id: 'compare',
+    icon: require('../assets/game-icons/compare.png'),
+    title: '比大小',
+    color: colors.game.compare,
+    route: '/games/compare',
+  },
+  {
+    id: 'addition',
+    icon: require('../assets/game-icons/addition.png'),
+    title: '趣味加法',
+    color: colors.game.addition,
+    route: '/games/addition',
+  },
 ];
 
 const TABLET_BREAKPOINT = 700;
@@ -61,50 +87,57 @@ export default function HomeScreen() {
   }, []);
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <View style={styles.contentWrapper}>
-        <View style={styles.header}>
-          <View style={styles.logoContainer}>
-            <Text style={styles.logoEmoji}>🔢</Text>
-            <Text style={styles.logoText} numberOfLines={1}>数字乐园</Text>
+    <LinearGradient
+      colors={['#FFF4E2', '#F1F7FF', '#FFEEF4']}
+      locations={[0, 0.55, 1]}
+      style={styles.gradient}
+    >
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+        <View style={styles.contentWrapper}>
+          <View style={styles.header}>
+            <View style={styles.logoContainer}>
+              <Image source={require('../assets/splash-icon.png')} style={styles.logoImage} />
+              <Text style={styles.logoText} numberOfLines={1}>数字乐园</Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => router.push('/settings')}
+              style={styles.settingsButton}
+              accessibilityRole="button"
+              accessibilityLabel="家长设置"
+            >
+              <Text style={styles.settingsIcon}>⚙️</Text>
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity
-            onPress={() => router.push('/settings')}
-            style={styles.settingsButton}
-            accessibilityRole="button"
-            accessibilityLabel="家长设置"
-          >
-            <Text style={styles.settingsIcon}>⚙️</Text>
-          </TouchableOpacity>
-        </View>
 
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <Text style={styles.sectionTitle}>🎮 选择游戏</Text>
-          <View style={styles.gamesGrid}>
-            {GAMES.map((game) => (
-              <GameCard
-                key={game.id}
-                icon={game.icon}
-                title={game.title}
-                color={game.color}
-                onPress={() => router.push(game.route as Href)}
-                style={{ width: cardWidth }}
-                accessibilityLabel={`进入${game.title}`}
-              />
-            ))}
-          </View>
-        </ScrollView>
-      </View>
-    </SafeAreaView>
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <Text style={styles.sectionTitle}>🎮 选择游戏</Text>
+            <View style={styles.gamesGrid}>
+              {GAMES.map((game) => (
+                <GameCard
+                  key={game.id}
+                  icon={game.icon}
+                  title={game.title}
+                  color={game.color}
+                  onPress={() => router.push(game.route as Href)}
+                  style={{ width: cardWidth }}
+                  accessibilityLabel={`进入${game.title}`}
+                />
+              ))}
+            </View>
+          </ScrollView>
+        </View>
+      </SafeAreaView>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  gradient: { flex: 1 },
+  container: { flex: 1, backgroundColor: 'transparent' },
   contentWrapper: { flex: 1, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
   header: {
     height: layout.header,
@@ -114,10 +147,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: pageMargin.mobile,
   },
   logoContainer: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
-  logoEmoji: { fontSize: iconSizes.medium, marginRight: 8 },
-  logoText: { fontSize: fontSizes.title.small, fontWeight: fontWeights.bold, color: colors.primary },
-  settingsButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  settingsIcon: { fontSize: 26 },
+  logoImage: { width: 42, height: 42, borderRadius: 12, marginRight: 10 },
+  logoText: { fontSize: fontSizes.title.small, fontWeight: fontWeights.bold, color: colors.text.primary },
+  settingsButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  settingsIcon: { fontSize: 22 },
   scrollView: { flex: 1 },
   scrollContent: {
     paddingHorizontal: pageMargin.mobile,

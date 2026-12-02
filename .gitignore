@@ -42,3 +42,6 @@ yarn-error.*
 
 # release keystore
 *.keystore
+
+# generated image sources
+/vibe_images/

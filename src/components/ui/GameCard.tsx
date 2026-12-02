@@ -6,12 +6,15 @@ import {
   StyleSheet,
   ViewStyle,
   Animated,
+  Image,
+  ImageSourcePropType,
 } from 'react-native';
-import { colors, borderRadius, fontSizes, fontWeights, elementSpacing, spacing } from '../../theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, borderRadius, fontSizes, fontWeights, lighten, spacing } from '../../theme';
 import { useSound } from '../../hooks';
 
 interface GameCardProps {
-  icon: string;
+  icon: ImageSourcePropType;
   title: string;
   onPress: () => void;
   accessibilityLabel?: string;
@@ -65,15 +68,29 @@ export default function GameCard({
         onPressOut={handlePressOut}
         disabled={disabled}
         activeOpacity={0.9}
-        style={[styles.card, disabled && styles.disabled]}
+        style={[
+          styles.card,
+          { borderColor: lighten(color, 0.72), shadowColor: color },
+          disabled && styles.disabled,
+        ]}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? title}
         accessibilityHint={accessibilityHint ?? `点击进入${title}`}
       >
-        <View style={[styles.colorBar, { backgroundColor: color }]} />
-        <Text style={styles.icon}>{icon}</Text>
+        <View
+          pointerEvents="none"
+          style={[styles.halo, { backgroundColor: lighten(color, 0.82) }]}
+        />
+        <Image source={icon} style={styles.icon} />
         <Text style={styles.title} numberOfLines={1}>{title}</Text>
-        <Text style={[styles.arrow, { color }]}>开始 ›</Text>
+        <LinearGradient
+          colors={[color, lighten(color, 0.3)]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.startPill}
+        >
+          <Text style={styles.startText}>开始 ›</Text>
+        </LinearGradient>
       </TouchableOpacity>
     </Animated.View>
   );
@@ -82,40 +99,53 @@ export default function GameCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: borderRadius.xl,
+    borderRadius: borderRadius.xxl,
+    borderWidth: 1,
     overflow: 'hidden',
-    paddingVertical: elementSpacing.normal,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
     paddingHorizontal: spacing.sm,
-    minHeight: 150,
+    minHeight: 196,
     alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 4,
+    justifyContent: 'flex-start',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.16,
+    shadowRadius: 16,
+    elevation: 6,
   },
-  colorBar: {
+  halo: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 5,
+    top: 6,
+    left: '50%',
+    marginLeft: -74,
+    width: 148,
+    height: 148,
+    borderRadius: 74,
+    opacity: 0.55,
   },
   icon: {
-    fontSize: 56,
-    marginBottom: spacing.xs,
+    width: 104,
+    height: 104,
+    borderRadius: 26,
   },
   title: {
+    marginTop: spacing.sm,
     fontSize: fontSizes.body.medium,
     fontWeight: fontWeights.bold,
     color: colors.text.primary,
-    marginBottom: 4,
     textAlign: 'center',
   },
-  arrow: {
+  startPill: {
+    marginTop: spacing.xs,
+    borderRadius: borderRadius.circle,
+    paddingHorizontal: 22,
+    paddingVertical: 7,
+  },
+  startText: {
     fontSize: fontSizes.caption,
-    fontWeight: fontWeights.medium,
+    fontWeight: fontWeights.bold,
+    color: colors.surface,
+    letterSpacing: 1,
   },
   disabled: {
     opacity: 0.5,
