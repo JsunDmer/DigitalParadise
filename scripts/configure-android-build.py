@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""CI 用：prebuild 之后向 build.gradle 注入 release 签名与 versionCode。"""
+"""CI 用：prebuild 之后注入 release 签名、versionCode，并裁剪 CPU 架构。"""
 import os
 import re
 
 BUILD_GRADLE = 'android/app/build.gradle'
+GRADLE_PROPERTIES = 'android/gradle.properties'
+REACT_NATIVE_ARCHITECTURES = 'arm64-v8a'
 
 RELEASE_SIGNING = """signingConfigs {
         release {
@@ -36,7 +38,21 @@ def main():
 
     with open(BUILD_GRADLE, 'w', encoding='utf-8') as f:
         f.write(src)
-    print(f'Configured versionCode={version_code} with release signing')
+
+    with open(GRADLE_PROPERTIES, encoding='utf-8') as f:
+        props = f.read()
+    props, count = re.subn(
+        r'(?m)^reactNativeArchitectures=.*$',
+        f'reactNativeArchitectures={REACT_NATIVE_ARCHITECTURES}',
+        props,
+        count=1,
+    )
+    if count == 0:
+        props = props.rstrip('\n') + f'\nreactNativeArchitectures={REACT_NATIVE_ARCHITECTURES}\n'
+    with open(GRADLE_PROPERTIES, 'w', encoding='utf-8') as f:
+        f.write(props)
+
+    print(f'Configured versionCode={version_code}, signing, architectures={REACT_NATIVE_ARCHITECTURES}')
 
 
 if __name__ == '__main__':
