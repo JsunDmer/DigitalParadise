@@ -12,6 +12,10 @@ export const colors = {
     sequence: '#7ED321',
     addition: '#9013FE',
     compare: '#00CEC9',
+    pattern: '#7ED321',
+    flash: '#FF5E7E',
+    subtraction: '#EF5350',
+    listen: '#5C6BC0',
   },
 
   background: '#FFF9F0',

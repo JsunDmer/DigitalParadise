@@ -40,6 +40,22 @@ function run() {
         '目标闭环',
         '必须维护游戏设计回归清单'
       ),
+    () =>
+      assertIncludes('app/games/pattern.tsx', 'useSpeech', '找规律玩法必须接入语音辅助'),
+    () =>
+      assertIncludes('app/games/flash-count.tsx', 'useSpeech', '快速认数玩法必须接入语音辅助'),
+    () =>
+      assertIncludes('app/games/subtraction.tsx', 'useSpeech', '减法玩法必须接入语音辅助'),
+    () =>
+      assertIncludes('app/games/listen-find.tsx', 'useSpeech', '听音找数玩法必须接入语音辅助'),
+    () =>
+      assertIncludes('app/index.tsx', '/games/pattern', '首页必须提供找规律入口'),
+    () =>
+      assertIncludes('app/index.tsx', '/games/flash-count', '首页必须提供快速认数入口'),
+    () =>
+      assertIncludes('app/index.tsx', '/games/subtraction', '首页必须提供减法入口'),
+    () =>
+      assertIncludes('app/index.tsx', '/games/listen-find', '首页必须提供听音找数入口'),
   ];
 
   const failures = [];

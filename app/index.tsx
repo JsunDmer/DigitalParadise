@@ -46,6 +46,34 @@ const GAMES = [
     color: colors.game.addition,
     route: '/games/addition',
   },
+  {
+    id: 'pattern',
+    icon: require('../assets/game-icons/pattern.png'),
+    title: '找规律',
+    color: colors.game.pattern,
+    route: '/games/pattern',
+  },
+  {
+    id: 'flash',
+    icon: require('../assets/game-icons/flash-count.png'),
+    title: '快速认数',
+    color: colors.game.flash,
+    route: '/games/flash-count',
+  },
+  {
+    id: 'subtraction',
+    icon: require('../assets/game-icons/subtraction.png'),
+    title: '趣味减法',
+    color: colors.game.subtraction,
+    route: '/games/subtraction',
+  },
+  {
+    id: 'listen',
+    icon: require('../assets/game-icons/listen-find.png'),
+    title: '听音找数',
+    color: colors.game.listen,
+    route: '/games/listen-find',
+  },
 ];
 
 const TABLET_BREAKPOINT = 700;

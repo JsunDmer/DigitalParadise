@@ -1,0 +1,258 @@
+import { useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
+import Header from '@/components/layout/Header';
+import OptionCard from '@/components/game/OptionCard';
+import { useSound, useSpeech } from '@/hooks';
+
+const OPTION_GAP = elementSpacing.normal;
+const GAME_ITEMS = ['🍎', '🍊', '🍋', '🍇', '🍓', '🍪', '🎈', '🧸'];
+
+const getRangeByLevel = (level: number): { maxNum: number; maxTake: number } => {
+  if (level <= 1) return { maxNum: 5, maxTake: 2 };
+  if (level <= 2) return { maxNum: 8, maxTake: 3 };
+  return { maxNum: 10, maxTake: 5 };
+};
+
+const generateProblem = (level: number): { num1: number; num2: number } => {
+  const { maxNum, maxTake } = getRangeByLevel(level);
+  const num1 = Math.floor(Math.random() * (maxNum - 1)) + 2;
+  const num2 = Math.floor(Math.random() * Math.min(num1, maxTake)) + 1;
+  return { num1, num2 };
+};
+
+const generateOptions = (correct: number): number[] => {
+  const options = new Set<number>([correct]);
+  while (options.size < 6) {
+    const offset = Math.floor(Math.random() * 4) + 1;
+    const candidate = correct + (Math.random() > 0.5 ? offset : -offset);
+    if (candidate >= 0 && candidate <= 12) options.add(candidate);
+  }
+  return Array.from(options).sort(() => Math.random() - 0.5);
+};
+
+const pickIcon = (): string => GAME_ITEMS[Math.floor(Math.random() * GAME_ITEMS.length)];
+
+interface SubtractionQuestion {
+  num1: number;
+  num2: number;
+  options: number[];
+  itemIcon: string;
+}
+
+const createQuestion = (level: number): SubtractionQuestion => {
+  const { num1, num2 } = generateProblem(level);
+  return { num1, num2, options: generateOptions(num1 - num2), itemIcon: pickIcon() };
+};
+
+export default function SubtractionGame() {
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const { playClick, playSuccess, playError } = useSound();
+  const { speakText } = useSpeech();
+
+  const [level, setLevel] = useState(1);
+  const [progress, setProgress] = useState(0);
+  const [question, setQuestion] = useState<SubtractionQuestion>(() => createQuestion(1));
+  const [selected, setSelected] = useState<number | null>(null);
+  const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+
+  const { num1, num2, options, itemIcon } = question;
+  const correctAnswer = num1 - num2;
+  const isCompleted = isCorrect === true;
+  const nextTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (nextTimer.current) clearTimeout(nextTimer.current);
+      if (wrongTimer.current) clearTimeout(wrongTimer.current);
+    },
+    []
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      speakText(`${num1} 减 ${num2} 等于几？`);
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [num1, num2, speakText]);
+
+  useEffect(() => {
+    if (!isCompleted) return;
+    speakText(`太棒了！${num1}减${num2}等于${correctAnswer}！`);
+    nextTimer.current = setTimeout(() => {
+      const newProgress = progress + 1;
+      const newLevel = Math.floor(newProgress / 5) + 1;
+      setProgress(newProgress);
+      setLevel(newLevel);
+      setQuestion(createQuestion(newLevel));
+      setSelected(null);
+      setIsCorrect(null);
+    }, 1800);
+    return () => {
+      if (nextTimer.current) clearTimeout(nextTimer.current);
+    };
+  }, [isCompleted, num1, num2, correctAnswer, progress, speakText]);
+
+  useEffect(() => {
+    if (isCorrect !== false) return;
+    wrongTimer.current = setTimeout(() => {
+      setSelected(null);
+      setIsCorrect(null);
+    }, 700);
+    return () => {
+      if (wrongTimer.current) clearTimeout(wrongTimer.current);
+    };
+  }, [isCorrect]);
+
+  const handleSelect = (number: number) => {
+    if (isCompleted || selected !== null) return;
+    playClick();
+    setSelected(number);
+    const correct = number === correctAnswer;
+    setIsCorrect(correct);
+    if (correct) {
+      playSuccess();
+    } else {
+      playError();
+    }
+  };
+
+  const renderItems = () => {
+    const items = [];
+    for (let i = 0; i < num1; i++) {
+      const isTaken = i >= num1 - num2;
+      items.push(
+        <Text key={i} style={[styles.itemIcon, isTaken && styles.itemTaken]}>
+          {itemIcon}
+        </Text>
+      );
+    }
+    return items;
+  };
+
+  const optionsPerRow = 3;
+  const answersWidth = Math.min(width, 760) - elementSpacing.normal * 2;
+  const optionSize = Math.floor(
+    Math.max(70, Math.min(110, (answersWidth - OPTION_GAP * (optionsPerRow - 1)) / optionsPerRow))
+  );
+
+  const renderOptions = () => {
+    const rows: number[][] = [];
+    for (let i = 0; i < options.length; i += optionsPerRow) {
+      rows.push(options.slice(i, i + optionsPerRow));
+    }
+    return rows.map((row, rowIndex) => (
+      <View key={rowIndex} style={[styles.optionRow, { gap: OPTION_GAP, marginBottom: OPTION_GAP }]}>
+        {row.map((number) => (
+          <OptionCard
+            key={number}
+            number={number}
+            size={optionSize}
+            isSelected={selected === number}
+            isCorrect={selected === number && isCorrect === true}
+            onPress={() => handleSelect(number)}
+            disabled={isCompleted}
+            testID={`subtraction-option-${number}`}
+          />
+        ))}
+      </View>
+    ));
+  };
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <Header title="" showBack onBackPress={() => router.back()} />
+
+      <ScrollView style={styles.contentScroll} contentContainerStyle={styles.contentScrollContainer} showsVerticalScrollIndicator={false}>
+        <View style={styles.storyCard}>
+          <Text style={styles.storyText}>小明有 {num1} 个{itemIcon}，吃掉了 {num2} 个</Text>
+          <Text style={styles.storyQuestion}>还剩几个呢？</Text>
+        </View>
+
+        <View style={styles.groupBox}>
+          <Text style={styles.groupLabel}>原来有 {num1} 个{itemIcon}</Text>
+          <View style={styles.groupItems}>{renderItems()}</View>
+          <Text style={styles.equation}>
+            {num1} - {num2} = ?
+          </Text>
+        </View>
+
+        <View style={styles.answersContainer}>{renderOptions()}</View>
+
+        <Text style={styles.scoreText}>答对: {progress} 题</Text>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  contentScroll: { flex: 1 },
+  contentScrollContainer: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
+    paddingBottom: elementSpacing.relaxed,
+  },
+  storyCard: {
+    backgroundColor: colors.game.subtraction,
+    marginHorizontal: elementSpacing.normal,
+    marginTop: elementSpacing.tight,
+    padding: elementSpacing.normal,
+    borderRadius: borderRadius.xl,
+    alignItems: 'center',
+    shadowColor: colors.game.subtraction,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  storyText: {
+    fontSize: fontSizes.caption,
+    color: colors.surface,
+    textAlign: 'center',
+    lineHeight: 24,
+    marginBottom: elementSpacing.tight / 2,
+  },
+  storyQuestion: { fontSize: fontSizes.body.small, fontWeight: fontWeights.bold, color: colors.surface },
+  groupBox: {
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg,
+    marginHorizontal: elementSpacing.normal,
+    marginTop: elementSpacing.tight,
+    padding: spacing.md,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  groupLabel: { fontSize: fontSizes.caption, color: colors.text.secondary, marginBottom: spacing.xs },
+  groupItems: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: elementSpacing.tight / 4,
+    marginBottom: spacing.xs,
+  },
+  itemIcon: { fontSize: fontSizes.body.large },
+  itemTaken: { opacity: 0.25 },
+  equation: {
+    fontSize: fontSizes.body.large,
+    fontWeight: fontWeights.bold,
+    color: colors.game.subtraction,
+  },
+  answersContainer: { paddingHorizontal: elementSpacing.normal, marginTop: elementSpacing.normal, alignItems: 'center' },
+  optionRow: { flexDirection: 'row', justifyContent: 'center' },
+  scoreText: {
+    fontSize: fontSizes.body.large,
+    color: colors.text.secondary,
+    textAlign: 'center',
+    marginTop: elementSpacing.normal,
+  },
+});

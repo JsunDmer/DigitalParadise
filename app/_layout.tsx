@@ -84,6 +84,10 @@ export default function RootLayout() {
       <Stack.Screen name="games/sequence" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="games/addition" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="games/compare" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="games/pattern" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="games/flash-count" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="games/subtraction" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="games/listen-find" options={{ headerShown: false, animation: 'slide_from_right' }} />
     </Stack>
   );
 }
