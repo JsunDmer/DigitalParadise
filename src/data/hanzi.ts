@@ -98,8 +98,13 @@ export const HANZI_TIERS: HanziItem[][] = [HANZI_TIER_1, HANZI_TIER_2, HANZI_TIE
 
 export const HANZI_ALL: HanziItem[] = HANZI_TIERS.flat();
 
-// 带 emoji 的具象字，按难度顺序排列，用于看图选字
-export const HANZI_PICTURABLE: HanziItem[] = HANZI_ALL.filter((item) => item.emoji);
+// 学习阶段名，与 4 级字库一一对应
+export const HANZI_STAGE_NAMES = ['基础', '生活', '扩展', '进阶'];
+
+// 各阶段可配图的具象字，用于看图选字
+export const HANZI_PICTURABLE_TIERS: HanziItem[][] = HANZI_TIERS.map((tier) =>
+  tier.filter((item) => item.emoji)
+);
 
 // 字形相近的字对，用于火眼金睛辨字游戏
 export const SIMILAR_PAIRS: [string, string][] = [

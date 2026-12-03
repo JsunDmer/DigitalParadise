@@ -1,33 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
+import { Alert, View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
+import StageSelector from '@/components/game/StageSelector';
 import TextChoiceCard from '@/components/game/TextChoiceCard';
 import { useSound, useSpeech } from '@/hooks';
-import { HANZI_PICTURABLE, shuffleHanzi, type HanziItem } from '@/data/hanzi';
+import { HANZI_PICTURABLE_TIERS, HANZI_STAGE_NAMES, shuffleHanzi, type HanziItem } from '@/data/hanzi';
+import { UNLOCK_CORRECT_TARGET, useHanziProgressStore } from '@/stores/useHanziProgressStore';
 
 const OPTION_GAP = elementSpacing.normal;
 
-const POOL_SIZES = [12, 24, 40, 60, HANZI_PICTURABLE.length];
-
-const getConfigByLevel = (level: number): { pool: HanziItem[]; optionCount: number } => {
-  const poolSize = POOL_SIZES[Math.min(level - 1, POOL_SIZES.length - 1)];
-  const optionCount = level <= 2 ? 3 : 4;
-  return { pool: HANZI_PICTURABLE.slice(0, poolSize), optionCount };
-};
-
 interface PictureQuestion {
+  stage: number;
   target: HanziItem;
   options: HanziItem[];
 }
 
-const createQuestion = (level: number): PictureQuestion => {
-  const { pool, optionCount } = getConfigByLevel(level);
+const createQuestion = (level: number, stage: number): PictureQuestion => {
+  const pool = HANZI_PICTURABLE_TIERS[stage - 1];
+  const optionCount = level <= 2 ? 3 : 4;
   const target = pool[Math.floor(Math.random() * pool.length)];
   const others = shuffleHanzi(pool.filter((item) => item.char !== target.char));
-  return { target, options: shuffleHanzi([target, ...others.slice(0, optionCount - 1)]) };
+  return { stage, target, options: shuffleHanzi([target, ...others.slice(0, optionCount - 1)]) };
 };
 
 export default function HanziPictureGame() {
@@ -35,14 +31,31 @@ export default function HanziPictureGame() {
   const { width } = useWindowDimensions();
   const { playClick, playSuccess, playError } = useSound();
   const { speakText } = useSpeech();
+  const { activeStage, unlockedStage, stageCorrects, setActiveStage, recordCorrect } =
+    useHanziProgressStore();
 
   const [level, setLevel] = useState(1);
   const [progress, setProgress] = useState(0);
-  const [question, setQuestion] = useState<PictureQuestion>(() => createQuestion(1));
+  const [question, setQuestion] = useState<PictureQuestion>(() => createQuestion(1, activeStage));
   const [selected, setSelected] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
   const nextTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (question.stage !== activeStage) {
+      setSelected(null);
+      setLocked(false);
+      setQuestion(createQuestion(level, activeStage));
+    }
+    // 依赖只需 activeStage：持久化恢复或切换阶段时重建题目
+  }, [activeStage]);
+
+  const handleStageSelect = (stage: number) => {
+    if (stage === activeStage) return;
+    playClick();
+    setActiveStage(stage);
+  };
 
   useEffect(
     () => () => {
@@ -73,9 +86,20 @@ export default function HanziPictureGame() {
         const newLevel = Math.floor(newProgress / 5) + 1;
         setProgress(newProgress);
         setLevel(newLevel);
-        setQuestion(createQuestion(newLevel));
+        setQuestion(createQuestion(newLevel, activeStage));
         setSelected(null);
         setLocked(false);
+        const unlocked = recordCorrect(activeStage);
+        if (unlocked) {
+          Alert.alert(
+            '🎉 太棒了！',
+            `第 ${activeStage} 阶通关！已解锁第 ${unlocked} 阶「${HANZI_STAGE_NAMES[unlocked - 1]}字」`,
+            [
+              { text: '继续这一阶', style: 'cancel' },
+              { text: '去下一阶', onPress: () => handleStageSelect(unlocked) },
+            ]
+          );
+        }
       }, 1600);
     } else {
       playError();
@@ -94,6 +118,13 @@ export default function HanziPictureGame() {
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.questionText}>看看图，这是什么字？</Text>
+
+        <StageSelector
+          unlockedStage={unlockedStage}
+          activeStage={activeStage}
+          color={colors.game.hanziPicture}
+          onSelect={handleStageSelect}
+        />
 
         <View style={styles.pictureCard}>
           <Text style={styles.pictureEmoji}>{question.target.emoji}</Text>
@@ -117,6 +148,11 @@ export default function HanziPictureGame() {
         </View>
 
         <Text style={styles.scoreText}>答对: {progress} 题</Text>
+        {activeStage === unlockedStage && unlockedStage < HANZI_STAGE_NAMES.length && (
+          <Text style={styles.stageTip}>
+            {`本阶还差 ${Math.max(0, UNLOCK_CORRECT_TARGET - (stageCorrects[activeStage - 1] ?? 0))} 题解锁下一阶`}
+          </Text>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -166,5 +202,11 @@ const styles = StyleSheet.create({
     color: colors.text.secondary,
     textAlign: 'center',
     marginTop: spacing.xl,
+  },
+  stageTip: {
+    fontSize: fontSizes.caption,
+    color: colors.text.secondary,
+    textAlign: 'center',
+    marginTop: spacing.xs,
   },
 });

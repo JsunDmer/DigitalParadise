@@ -13,6 +13,8 @@ import { useRouter } from 'expo-router';
 import Header from '@/components/layout/Header';
 import { SettingSwitch } from '@/components/ui';
 import { useSettingsStore } from '@/stores/useSettingsStore';
+import { useHanziProgressStore } from '@/stores/useHanziProgressStore';
+import { HANZI_STAGE_NAMES } from '@/data/hanzi';
 import {
   CURRENT_VERSION_NAME,
   checkForUpdate,
@@ -34,9 +36,21 @@ const CONTENT_MAX_WIDTH = 640;
 export default function SettingsScreen() {
   const router = useRouter();
   const { soundEnabled, musicEnabled, toggleSound, toggleMusic } = useSettingsStore();
+  const { unlockedStage, resetProgress } = useHanziProgressStore();
   const [checking, setChecking] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState(0);
+
+  const handleResetHanzi = useCallback(() => {
+    Alert.alert(
+      '重置识字学习进度',
+      '将回到第 1 阶（基础字），已解锁的阶段需要重新通关解锁。确定重置吗？',
+      [
+        { text: '取消', style: 'cancel' },
+        { text: '重置', style: 'destructive', onPress: resetProgress },
+      ]
+    );
+  }, [resetProgress]);
 
   const handleDownload = useCallback(async (update: UpdateInfo) => {
     setDownloading(true);
@@ -95,6 +109,27 @@ export default function SettingsScreen() {
               style={styles.settingItem}
             />
             <Text style={styles.hint}>关闭音效后会同时关闭游戏中的语音提示。</Text>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>📖 识字学习</Text>
+            <TouchableOpacity
+              style={[styles.itemCard, styles.settingItem]}
+              onPress={handleResetHanzi}
+              accessibilityRole="button"
+              accessibilityLabel="重置识字学习进度"
+            >
+              <View style={styles.iconContainer}>
+                <Text style={styles.itemIcon}>🔁</Text>
+              </View>
+              <Text style={styles.itemLabel}>重置识字学习进度</Text>
+              <Text style={styles.itemValue} numberOfLines={1}>
+                已解锁 {unlockedStage}/{HANZI_STAGE_NAMES.length} 阶
+              </Text>
+            </TouchableOpacity>
+            <Text style={styles.hint}>
+              认字游戏按 4 阶由易到难学习，每阶答对 15 题解锁下一阶。重置后回到第 1 阶。
+            </Text>
           </View>
 
           <View style={styles.section}>

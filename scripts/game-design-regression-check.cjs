@@ -83,9 +83,17 @@ function run() {
       }
     },
     () =>
-      assertIncludes('app/games/hanzi-listen.tsx', 'HANZI_ALL.slice', '听音选字必须按关卡使用累积字池'),
+      assertIncludes('app/games/hanzi-listen.tsx', 'HANZI_TIERS[stage - 1]', '听音选字必须按学习阶段取字池'),
     () =>
-      assertIncludes('app/games/hanzi-picture.tsx', 'HANZI_PICTURABLE', '看图选字必须使用可配图字池'),
+      assertIncludes('app/games/hanzi-picture.tsx', 'HANZI_PICTURABLE_TIERS', '看图选字必须使用可配图字池'),
+    () =>
+      assertIncludes('src/stores/useHanziProgressStore.ts', 'resetProgress', '识字阶梯进度必须支持家长重置'),
+    () =>
+      assertIncludes('app/games/hanzi-listen.tsx', 'StageSelector', '听音选字必须支持选择学习阶段'),
+    () =>
+      assertIncludes('app/games/hanzi-picture.tsx', 'StageSelector', '看图选字必须支持选择学习阶段'),
+    () =>
+      assertIncludes('app/settings.tsx', 'resetProgress', '设置页必须提供识字学习进度重置入口'),
     () =>
       assertIncludes('app/index.tsx', '/games/pattern', '首页必须提供找规律入口'),
     () =>

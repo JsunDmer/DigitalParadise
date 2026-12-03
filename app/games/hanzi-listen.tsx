@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   View,
   Text,
   StyleSheet,
@@ -11,29 +12,28 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
+import StageSelector from '@/components/game/StageSelector';
 import { useSound, useSpeech } from '@/hooks';
-import { HANZI_ALL, shuffleHanzi, type HanziItem } from '@/data/hanzi';
+import { HANZI_STAGE_NAMES, HANZI_TIERS, shuffleHanzi, type HanziItem } from '@/data/hanzi';
+import { UNLOCK_CORRECT_TARGET, useHanziProgressStore } from '@/stores/useHanziProgressStore';
 
 const BUBBLE_GAP = spacing.sm;
 
-const POOL_SIZES = [20, 40, 60, 100, 150, 200, HANZI_ALL.length];
-
-const getConfigByLevel = (level: number): { bubbleCount: number; pool: HanziItem[] } => {
-  const poolSize = POOL_SIZES[Math.min(level - 1, POOL_SIZES.length - 1)];
-  const bubbleCount = level <= 2 ? 6 : level <= 4 ? 8 : 10;
-  return { bubbleCount, pool: HANZI_ALL.slice(0, poolSize) };
-};
+const getBubbleCountByLevel = (level: number): number =>
+  level <= 2 ? 6 : level <= 4 ? 8 : 10;
 
 interface HanziQuestion {
+  stage: number;
   target: HanziItem;
   bubbles: HanziItem[];
 }
 
-const createQuestion = (level: number): HanziQuestion => {
-  const { bubbleCount, pool } = getConfigByLevel(level);
+const createQuestion = (level: number, stage: number): HanziQuestion => {
+  const pool = HANZI_TIERS[stage - 1];
+  const bubbleCount = getBubbleCountByLevel(level);
   const target = pool[Math.floor(Math.random() * pool.length)];
   const others = shuffleHanzi(pool.filter((item) => item.char !== target.char));
-  return { target, bubbles: shuffleHanzi([target, ...others.slice(0, bubbleCount - 1)]) };
+  return { stage, target, bubbles: shuffleHanzi([target, ...others.slice(0, bubbleCount - 1)]) };
 };
 
 export default function HanziListenGame() {
@@ -41,10 +41,12 @@ export default function HanziListenGame() {
   const { width } = useWindowDimensions();
   const { playClick, playSuccess, playError } = useSound();
   const { speakText, soundEnabled } = useSpeech();
+  const { activeStage, unlockedStage, stageCorrects, setActiveStage, recordCorrect } =
+    useHanziProgressStore();
 
   const [level, setLevel] = useState(1);
   const [progress, setProgress] = useState(0);
-  const [question, setQuestion] = useState<HanziQuestion>(() => createQuestion(1));
+  const [question, setQuestion] = useState<HanziQuestion>(() => createQuestion(1, activeStage));
   const [wrongPick, setWrongPick] = useState<string | null>(null);
   const [correctPick, setCorrectPick] = useState<string | null>(null);
   const nextTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -52,6 +54,21 @@ export default function HanziListenGame() {
 
   const { target, bubbles } = question;
   const isCompleted = correctPick !== null;
+
+  useEffect(() => {
+    if (question.stage !== activeStage) {
+      setWrongPick(null);
+      setCorrectPick(null);
+      setQuestion(createQuestion(level, activeStage));
+    }
+    // 依赖只需 activeStage：持久化恢复或切换阶段时重建题目
+  }, [activeStage]);
+
+  const handleStageSelect = (stage: number) => {
+    if (stage === activeStage) return;
+    playClick();
+    setActiveStage(stage);
+  };
 
   useEffect(
     () => () => {
@@ -98,8 +115,19 @@ export default function HanziListenGame() {
         const newLevel = Math.floor(newProgress / 5) + 1;
         setProgress(newProgress);
         setLevel(newLevel);
-        setQuestion(createQuestion(newLevel));
+        setQuestion(createQuestion(newLevel, activeStage));
         setCorrectPick(null);
+        const unlocked = recordCorrect(activeStage);
+        if (unlocked) {
+          Alert.alert(
+            '🎉 太棒了！',
+            `第 ${activeStage} 阶通关！已解锁第 ${unlocked} 阶「${HANZI_STAGE_NAMES[unlocked - 1]}字」`,
+            [
+              { text: '继续这一阶', style: 'cancel' },
+              { text: '去下一阶', onPress: () => handleStageSelect(unlocked) },
+            ]
+          );
+        }
       };
       if (soundEnabled) {
         speakText(`答对了！这就是「${target.char}」字！`, 'zh-CN', { onDone: advance });
@@ -164,6 +192,13 @@ export default function HanziListenGame() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.questionText}>听一听，点出我说的字</Text>
 
+        <StageSelector
+          unlockedStage={unlockedStage}
+          activeStage={activeStage}
+          color={colors.game.hanziListen}
+          onSelect={handleStageSelect}
+        />
+
         <View style={styles.controlsRow}>
           <TouchableOpacity
             style={styles.replayButton}
@@ -184,6 +219,11 @@ export default function HanziListenGame() {
         <View style={styles.bubblesGrid}>{renderBubbles()}</View>
 
         <Text style={styles.scoreText}>答对: {progress} 题</Text>
+        {activeStage === unlockedStage && unlockedStage < HANZI_STAGE_NAMES.length && (
+          <Text style={styles.stageTip}>
+            {`本阶还差 ${Math.max(0, UNLOCK_CORRECT_TARGET - (stageCorrects[activeStage - 1] ?? 0))} 题解锁下一阶`}
+          </Text>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -252,5 +292,11 @@ const styles = StyleSheet.create({
     color: colors.text.secondary,
     textAlign: 'center',
     marginTop: spacing.xl,
+  },
+  stageTip: {
+    fontSize: fontSizes.caption,
+    color: colors.text.secondary,
+    textAlign: 'center',
+    marginTop: spacing.xs,
   },
 });
