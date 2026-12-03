@@ -92,6 +92,11 @@ export default function RootLayout() {
       <Stack.Screen name="games/letter-find" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="games/hanzi-picture" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="games/hanzi-listen" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="games/letter-sequence" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="games/letter-phonics" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="games/word-spell" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="games/hanzi-difference" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="games/hanzi-word" options={{ headerShown: false, animation: 'slide_from_right' }} />
     </Stack>
   );
 }

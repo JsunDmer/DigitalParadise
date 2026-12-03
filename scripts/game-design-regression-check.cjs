@@ -57,6 +57,16 @@ function run() {
     () =>
       assertIncludes('app/games/hanzi-listen.tsx', 'useSpeech', '听音选字玩法必须接入语音辅助'),
     () =>
+      assertIncludes('app/games/letter-sequence.tsx', 'useSpeech', '字母接龙玩法必须接入语音辅助'),
+    () =>
+      assertIncludes('app/games/letter-phonics.tsx', "'en-US'", '首字母单词必须使用英文语音播报'),
+    () =>
+      assertIncludes('app/games/word-spell.tsx', "'en-US'", '单词拼拼必须使用英文语音播报'),
+    () =>
+      assertIncludes('app/games/hanzi-difference.tsx', 'useSpeech', '火眼金睛玩法必须接入语音辅助'),
+    () =>
+      assertIncludes('app/games/hanzi-word.tsx', 'useSpeech', '词语拼拼玩法必须接入语音辅助'),
+    () =>
       assertIncludes('app/index.tsx', '/games/pattern', '首页必须提供找规律入口'),
     () =>
       assertIncludes('app/index.tsx', '/games/flash-count', '首页必须提供快速认数入口'),
@@ -72,6 +82,20 @@ function run() {
       assertIncludes('app/index.tsx', '/games/hanzi-picture', '首页必须提供看图选字入口'),
     () =>
       assertIncludes('app/index.tsx', '/games/hanzi-listen', '首页必须提供听音选字入口'),
+    () =>
+      assertIncludes('app/index.tsx', '/games/letter-sequence', '首页必须提供字母接龙入口'),
+    () =>
+      assertIncludes('app/index.tsx', '/games/letter-phonics', '首页必须提供首字母单词入口'),
+    () =>
+      assertIncludes('app/index.tsx', '/games/word-spell', '首页必须提供单词拼拼入口'),
+    () =>
+      assertIncludes('app/index.tsx', '/games/hanzi-difference', '首页必须提供火眼金睛入口'),
+    () =>
+      assertIncludes('app/index.tsx', '/games/hanzi-word', '首页必须提供词语拼拼入口'),
+    () =>
+      assertIncludes('app/index.tsx', 'GAME_SECTIONS', '首页必须按科目分区展示游戏'),
+    () =>
+      assertIncludes('app/index.tsx', 'tabBar', '首页必须提供底部科目切换栏'),
     () =>
       assertIncludes('app/index.tsx', '字母冒险', '首页必须按科目分区展示字母游戏'),
     () =>

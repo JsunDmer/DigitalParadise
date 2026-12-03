@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Image,
@@ -13,14 +13,26 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, fontSizes, fontWeights, elementSpacing, spacing, pageMargin, layout } from '@/theme';
+import {
+  colors,
+  fontSizes,
+  fontWeights,
+  elementSpacing,
+  spacing,
+  pageMargin,
+  layout,
+  borderRadius,
+  lighten,
+} from '@/theme';
 import { GameCard } from '@/components/ui';
 import { checkForUpdate, downloadAndInstallApk } from '@/services/updateService';
 
 const GAME_SECTIONS = [
   {
     id: 'math',
-    title: '🔢 数学乐园',
+    emoji: '🔢',
+    label: '数学乐园',
+    color: colors.game.count,
     games: [
       {
         id: 'counting',
@@ -82,7 +94,9 @@ const GAME_SECTIONS = [
   },
   {
     id: 'letters',
-    title: '🔤 字母冒险',
+    emoji: '🔤',
+    label: '字母冒险',
+    color: colors.game.letterFind,
     games: [
       {
         id: 'letter-match',
@@ -98,11 +112,34 @@ const GAME_SECTIONS = [
         color: colors.game.letterFind,
         route: '/games/letter-find',
       },
+      {
+        id: 'letter-sequence',
+        icon: require('../assets/game-icons/letter-sequence.png'),
+        title: '字母接龙',
+        color: colors.game.letterSequence,
+        route: '/games/letter-sequence',
+      },
+      {
+        id: 'letter-phonics',
+        icon: require('../assets/game-icons/letter-phonics.png'),
+        title: '首字母单词',
+        color: colors.game.letterPhonics,
+        route: '/games/letter-phonics',
+      },
+      {
+        id: 'word-spell',
+        icon: require('../assets/game-icons/word-spell.png'),
+        title: '单词拼拼',
+        color: colors.game.wordSpell,
+        route: '/games/word-spell',
+      },
     ],
   },
   {
     id: 'hanzi',
-    title: '📖 识字乐园',
+    emoji: '📖',
+    label: '识字乐园',
+    color: colors.game.hanziPicture,
     games: [
       {
         id: 'hanzi-picture',
@@ -118,6 +155,20 @@ const GAME_SECTIONS = [
         color: colors.game.hanziListen,
         route: '/games/hanzi-listen',
       },
+      {
+        id: 'hanzi-difference',
+        icon: require('../assets/game-icons/hanzi-difference.png'),
+        title: '火眼金睛',
+        color: colors.game.hanziDifference,
+        route: '/games/hanzi-difference',
+      },
+      {
+        id: 'hanzi-word',
+        icon: require('../assets/game-icons/hanzi-word.png'),
+        title: '词语拼拼',
+        color: colors.game.hanziWord,
+        route: '/games/hanzi-word',
+      },
     ],
   },
 ];
@@ -132,6 +183,15 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const isWide = width >= TABLET_BREAKPOINT;
   const cardWidth = isWide ? '23%' : '48%';
+  const scrollRef = useRef<ScrollView>(null);
+  const [activeSectionId, setActiveSectionId] = useState(GAME_SECTIONS[0].id);
+  const activeSection = GAME_SECTIONS.find((section) => section.id === activeSectionId) ?? GAME_SECTIONS[0];
+
+  const handleSwitchSection = (sectionId: string) => {
+    if (sectionId === activeSectionId) return;
+    setActiveSectionId(sectionId);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
 
   useEffect(() => {
     if (Platform.OS !== 'android' || startupUpdateCheckStarted) return;
@@ -184,29 +244,55 @@ export default function HomeScreen() {
           </View>
 
           <ScrollView
+            ref={scrollRef}
             style={styles.scrollView}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
-            {GAME_SECTIONS.map((section) => (
-              <View key={section.id} style={styles.section}>
-                <Text style={styles.sectionTitle}>{section.title}</Text>
-                <View style={styles.gamesGrid}>
-                  {section.games.map((game) => (
-                    <GameCard
-                      key={game.id}
-                      icon={game.icon}
-                      title={game.title}
-                      color={game.color}
-                      onPress={() => router.push(game.route as Href)}
-                      style={{ width: cardWidth }}
-                      accessibilityLabel={`进入${game.title}`}
-                    />
-                  ))}
-                </View>
-              </View>
-            ))}
+            <View style={styles.gamesGrid}>
+              {activeSection.games.map((game) => (
+                <GameCard
+                  key={game.id}
+                  icon={game.icon}
+                  title={game.title}
+                  color={game.color}
+                  onPress={() => router.push(game.route as Href)}
+                  style={{ width: cardWidth }}
+                  accessibilityLabel={`进入${game.title}`}
+                />
+              ))}
+            </View>
           </ScrollView>
+
+          <View style={styles.tabBar}>
+            {GAME_SECTIONS.map((section) => {
+              const active = section.id === activeSectionId;
+              return (
+                <TouchableOpacity
+                  key={section.id}
+                  style={[
+                    styles.tabButton,
+                    active && { backgroundColor: lighten(section.color, 0.85) },
+                  ]}
+                  onPress={() => handleSwitchSection(section.id)}
+                  activeOpacity={0.8}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`切换到${section.label}`}
+                >
+                  <Text style={styles.tabEmoji}>{section.emoji}</Text>
+                  <Text
+                    style={[
+                      styles.tabLabel,
+                      active && [styles.tabLabelActive, { color: section.color }],
+                    ]}
+                  >
+                    {section.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         </View>
       </SafeAreaView>
     </LinearGradient>
@@ -247,18 +333,42 @@ const styles = StyleSheet.create({
     paddingTop: elementSpacing.normal,
     paddingBottom: elementSpacing.relaxed,
   },
-  section: { marginBottom: elementSpacing.relaxed },
-  sectionTitle: {
-    fontSize: fontSizes.button.medium,
-    fontWeight: fontWeights.bold,
-    color: colors.text.primary,
-    marginBottom: elementSpacing.normal,
-  },
   gamesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     rowGap: elementSpacing.normal,
     columnGap: spacing.sm,
+  },
+  tabBar: {
+    flexDirection: 'row',
+    marginHorizontal: pageMargin.mobile,
+    marginTop: spacing.xs,
+    marginBottom: spacing.xs,
+    padding: spacing.xs,
+    borderRadius: borderRadius.xl,
+    backgroundColor: colors.surface,
+    gap: spacing.xs,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  tabButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.lg,
+  },
+  tabEmoji: { fontSize: 22 },
+  tabLabel: {
+    marginTop: 2,
+    fontSize: fontSizes.caption,
+    color: colors.text.secondary,
+  },
+  tabLabelActive: {
+    fontWeight: fontWeights.bold,
   },
 });

@@ -42,6 +42,61 @@ export const HANZI_EXTRA: HanziItem[] = [
 
 export const HANZI_ALL: HanziItem[] = [...HANZI_BASIC, ...HANZI_EXTRA];
 
+// 字形相近的字对，用于火眼金睛辨字游戏
+export const SIMILAR_PAIRS: [string, string][] = [
+  ['日', '目'],
+  ['土', '士'],
+  ['人', '入'],
+  ['大', '太'],
+  ['天', '夫'],
+  ['干', '千'],
+  ['未', '末'],
+  ['乌', '鸟'],
+  ['木', '禾'],
+  ['白', '百'],
+  ['己', '已'],
+  ['刀', '力'],
+];
+
+// 差异细微的字对，用于高关卡
+export const HARD_PAIRS: [string, string][] = [
+  ['未', '末'],
+  ['己', '已'],
+  ['干', '千'],
+  ['天', '夫'],
+  ['土', '士'],
+  ['人', '入'],
+];
+
+export interface HanziWordItem {
+  word: string;
+  emoji: string;
+}
+
+// 双字词，用于词语拼拼组词游戏
+export const WORD_ITEMS: HanziWordItem[] = [
+  { word: '太阳', emoji: '☀️' },
+  { word: '月亮', emoji: '🌙' },
+  { word: '苹果', emoji: '🍎' },
+  { word: '香蕉', emoji: '🍌' },
+  { word: '西瓜', emoji: '🍉' },
+  { word: '汽车', emoji: '🚗' },
+  { word: '小猫', emoji: '🐱' },
+  { word: '小狗', emoji: '🐶' },
+  { word: '雨伞', emoji: '☂️' },
+  { word: '星星', emoji: '⭐' },
+  { word: '花朵', emoji: '🌸' },
+  { word: '米饭', emoji: '🍚' },
+  { word: '牛奶', emoji: '🥛' },
+  { word: '鸡蛋', emoji: '🥚' },
+  { word: '书包', emoji: '🎒' },
+  { word: '火车', emoji: '🚂' },
+  { word: '飞机', emoji: '✈️' },
+  { word: '大树', emoji: '🌳' },
+  { word: '白云', emoji: '☁️' },
+  { word: '石头', emoji: '🪨' },
+];
+
 export const shuffleHanzi = <T,>(list: T[]): T[] => {
   const copy = [...list];
   for (let i = copy.length - 1; i > 0; i--) {

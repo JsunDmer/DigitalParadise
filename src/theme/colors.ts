@@ -18,8 +18,13 @@ export const colors = {
     listen: '#5C6BC0',
     letterMatch: '#26C6DA',
     letterFind: '#FFA726',
+    letterSequence: '#7E57C2',
+    letterPhonics: '#26A69A',
+    wordSpell: '#EC407A',
     hanziPicture: '#AB47BC',
     hanziListen: '#26A69A',
+    hanziDifference: '#FFB300',
+    hanziWord: '#5C6BC0',
   },
 
   background: '#FFF9F0',
