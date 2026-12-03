@@ -4,6 +4,12 @@ import { useSettingsStore } from '../stores/useSettingsStore';
 
 export type SpeechLanguage = 'zh-CN' | 'en-US';
 
+export interface SpeakOptions {
+  rate?: number;
+  pitch?: number;
+  onDone?: () => void;
+}
+
 export function useSpeech() {
   const soundEnabled = useSettingsStore((state) => state.soundEnabled);
 
@@ -29,18 +35,24 @@ export function useSpeech() {
   );
 
   const speakText = useCallback(
-    async (text: string, language: SpeechLanguage = 'zh-CN'): Promise<void> => {
+    async (
+      text: string,
+      language: SpeechLanguage = 'zh-CN',
+      options: SpeakOptions = {}
+    ): Promise<void> => {
       if (!soundEnabled) return;
 
       try {
         await Speech.stop();
         await Speech.speak(text, {
           language,
-          pitch: language === 'en-US' ? 1.0 : 1.1,
-          rate: language === 'en-US' ? 0.85 : 0.9,
+          pitch: options.pitch ?? (language === 'en-US' ? 1.0 : 1.1),
+          rate: options.rate ?? (language === 'en-US' ? 0.85 : 0.9),
+          onDone: options.onDone,
         });
       } catch (error) {
         console.error('Failed to speak text:', error);
+        options.onDone?.();
       }
     },
     [soundEnabled]

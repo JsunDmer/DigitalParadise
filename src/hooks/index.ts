@@ -5,4 +5,4 @@ export type { DeviceInfo, TabletAdaptation } from './useDeviceType';
 export { useSound } from './useSound';
 export type { SoundType } from './useSound';
 export { useSpeech } from './useSpeech';
-export type { SpeechLanguage } from './useSpeech';
+export type { SpeakOptions, SpeechLanguage } from './useSpeech';

@@ -88,20 +88,30 @@ export default function ListenFindGame() {
     if (number === target) {
       setCorrectPick(number);
       playSuccess();
-      speakText(`答对了！这就是 ${target}！`);
-      nextTimer.current = setTimeout(() => {
+      let advanced = false;
+      const advance = () => {
+        if (advanced) return;
+        advanced = true;
+        if (nextTimer.current) {
+          clearTimeout(nextTimer.current);
+          nextTimer.current = null;
+        }
         const newProgress = progress + 1;
         const newLevel = Math.floor(newProgress / 5) + 1;
         setProgress(newProgress);
         setLevel(newLevel);
         setQuestion(createQuestion(newLevel));
         setCorrectPick(null);
-      }, 1600);
+      };
+      if (soundEnabled) {
+        speakText(`答对了！这就是 ${target}！`, 'zh-CN', { onDone: advance });
+      }
+      nextTimer.current = setTimeout(advance, soundEnabled ? 4000 : 1500);
     } else {
       setWrongPick(number);
       playError();
       speakText(`再听一听，找出 ${target}！`);
-      wrongTimer.current = setTimeout(() => setWrongPick(null), 1000);
+      wrongTimer.current = setTimeout(() => setWrongPick(null), 1600);
     }
   };
 

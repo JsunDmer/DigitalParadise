@@ -61,14 +61,20 @@ export default function HanziListenGame() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      speakText(`找出「${target.char}」字！`);
+      speakText(`找出「${target.char}」字！`, 'zh-CN', {
+        rate: 0.75,
+        onDone: () => speakText(target.char, 'zh-CN', { rate: 0.55, pitch: 1.2 }),
+      });
     }, 700);
     return () => clearTimeout(timer);
   }, [target, speakText]);
 
   const replay = () => {
     playClick();
-    speakText(`找出「${target.char}」字！`);
+    speakText(`找出「${target.char}」字！`, 'zh-CN', {
+      rate: 0.75,
+      onDone: () => speakText(target.char, 'zh-CN', { rate: 0.55, pitch: 1.2 }),
+    });
   };
 
   const handleSelect = (item: HanziItem) => {
@@ -78,20 +84,30 @@ export default function HanziListenGame() {
     if (item.char === target.char) {
       setCorrectPick(item.char);
       playSuccess();
-      speakText(`答对了！这就是「${target.char}」字！`);
-      nextTimer.current = setTimeout(() => {
+      let advanced = false;
+      const advance = () => {
+        if (advanced) return;
+        advanced = true;
+        if (nextTimer.current) {
+          clearTimeout(nextTimer.current);
+          nextTimer.current = null;
+        }
         const newProgress = progress + 1;
         const newLevel = Math.floor(newProgress / 5) + 1;
         setProgress(newProgress);
         setLevel(newLevel);
         setQuestion(createQuestion(newLevel));
         setCorrectPick(null);
-      }, 1600);
+      };
+      if (soundEnabled) {
+        speakText(`答对了！这就是「${target.char}」字！`, 'zh-CN', { onDone: advance });
+      }
+      nextTimer.current = setTimeout(advance, soundEnabled ? 4000 : 1500);
     } else {
       setWrongPick(item.char);
       playError();
-      speakText(`再听一听，找出「${target.char}」字！`);
-      wrongTimer.current = setTimeout(() => setWrongPick(null), 1000);
+      speakText(`再听一听，找出「${target.char}」字！`, 'zh-CN', { rate: 0.8 });
+      wrongTimer.current = setTimeout(() => setWrongPick(null), 1800);
     }
   };
 

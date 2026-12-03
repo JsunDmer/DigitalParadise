@@ -79,20 +79,30 @@ export default function LetterFindGame() {
     if (letter === target) {
       setCorrectPick(letter);
       playSuccess();
-      speakText(`Great job! This is ${target}!`, 'en-US');
-      nextTimer.current = setTimeout(() => {
+      let advanced = false;
+      const advance = () => {
+        if (advanced) return;
+        advanced = true;
+        if (nextTimer.current) {
+          clearTimeout(nextTimer.current);
+          nextTimer.current = null;
+        }
         const newProgress = progress + 1;
         const newLevel = Math.floor(newProgress / 5) + 1;
         setProgress(newProgress);
         setLevel(newLevel);
         setQuestion(createQuestion(newLevel));
         setCorrectPick(null);
-      }, 1600);
+      };
+      if (soundEnabled) {
+        speakText(`Great job! This is ${target}!`, 'en-US', { onDone: advance });
+      }
+      nextTimer.current = setTimeout(advance, soundEnabled ? 4000 : 1500);
     } else {
       setWrongPick(letter);
       playError();
       speakText(`Listen again! Find the letter ${target}!`, 'en-US');
-      wrongTimer.current = setTimeout(() => setWrongPick(null), 1000);
+      wrongTimer.current = setTimeout(() => setWrongPick(null), 1600);
     }
   };
 
