@@ -16,6 +16,10 @@ export const colors = {
     flash: '#FF5E7E',
     subtraction: '#EF5350',
     listen: '#5C6BC0',
+    letterMatch: '#26C6DA',
+    letterFind: '#FFA726',
+    hanziPicture: '#AB47BC',
+    hanziListen: '#26A69A',
   },
 
   background: '#FFF9F0',

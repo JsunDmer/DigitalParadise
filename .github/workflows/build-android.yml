@@ -87,7 +87,7 @@ jobs:
       - name: Rename APK
         id: apk
         run: |
-          APK_NAME="DigitalParadise-v${{ steps.version.outputs.version }}.apk"
+          APK_NAME="KidsParadise-v${{ steps.version.outputs.version }}.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$APK_NAME"
           echo "name=$APK_NAME" >> "$GITHUB_OUTPUT"
 

@@ -17,62 +17,108 @@ import { colors, fontSizes, fontWeights, elementSpacing, spacing, pageMargin, la
 import { GameCard } from '@/components/ui';
 import { checkForUpdate, downloadAndInstallApk } from '@/services/updateService';
 
-const GAMES = [
+const GAME_SECTIONS = [
   {
-    id: 'counting',
-    icon: require('../assets/game-icons/counting.png'),
-    title: '数数乐园',
-    color: colors.game.count,
-    route: '/games/counting',
+    id: 'math',
+    title: '🔢 数学乐园',
+    games: [
+      {
+        id: 'counting',
+        icon: require('../assets/game-icons/counting.png'),
+        title: '数数乐园',
+        color: colors.game.count,
+        route: '/games/counting',
+      },
+      {
+        id: 'matching',
+        icon: require('../assets/game-icons/matching.png'),
+        title: '数字配对',
+        color: colors.game.match,
+        route: '/matching-game',
+      },
+      {
+        id: 'compare',
+        icon: require('../assets/game-icons/compare.png'),
+        title: '比大小',
+        color: colors.game.compare,
+        route: '/games/compare',
+      },
+      {
+        id: 'addition',
+        icon: require('../assets/game-icons/addition.png'),
+        title: '趣味加法',
+        color: colors.game.addition,
+        route: '/games/addition',
+      },
+      {
+        id: 'pattern',
+        icon: require('../assets/game-icons/pattern.png'),
+        title: '找规律',
+        color: colors.game.pattern,
+        route: '/games/pattern',
+      },
+      {
+        id: 'flash',
+        icon: require('../assets/game-icons/flash-count.png'),
+        title: '快速认数',
+        color: colors.game.flash,
+        route: '/games/flash-count',
+      },
+      {
+        id: 'subtraction',
+        icon: require('../assets/game-icons/subtraction.png'),
+        title: '趣味减法',
+        color: colors.game.subtraction,
+        route: '/games/subtraction',
+      },
+      {
+        id: 'listen',
+        icon: require('../assets/game-icons/listen-find.png'),
+        title: '听音找数',
+        color: colors.game.listen,
+        route: '/games/listen-find',
+      },
+    ],
   },
   {
-    id: 'matching',
-    icon: require('../assets/game-icons/matching.png'),
-    title: '数字配对',
-    color: colors.game.match,
-    route: '/matching-game',
+    id: 'letters',
+    title: '🔤 字母冒险',
+    games: [
+      {
+        id: 'letter-match',
+        icon: require('../assets/game-icons/letter-match.png'),
+        title: '大小写配对',
+        color: colors.game.letterMatch,
+        route: '/games/letter-match',
+      },
+      {
+        id: 'letter-find',
+        icon: require('../assets/game-icons/letter-find.png'),
+        title: '听音找字母',
+        color: colors.game.letterFind,
+        route: '/games/letter-find',
+      },
+    ],
   },
   {
-    id: 'compare',
-    icon: require('../assets/game-icons/compare.png'),
-    title: '比大小',
-    color: colors.game.compare,
-    route: '/games/compare',
-  },
-  {
-    id: 'addition',
-    icon: require('../assets/game-icons/addition.png'),
-    title: '趣味加法',
-    color: colors.game.addition,
-    route: '/games/addition',
-  },
-  {
-    id: 'pattern',
-    icon: require('../assets/game-icons/pattern.png'),
-    title: '找规律',
-    color: colors.game.pattern,
-    route: '/games/pattern',
-  },
-  {
-    id: 'flash',
-    icon: require('../assets/game-icons/flash-count.png'),
-    title: '快速认数',
-    color: colors.game.flash,
-    route: '/games/flash-count',
-  },
-  {
-    id: 'subtraction',
-    icon: require('../assets/game-icons/subtraction.png'),
-    title: '趣味减法',
-    color: colors.game.subtraction,
-    route: '/games/subtraction',
-  },
-  {
-    id: 'listen',
-    icon: require('../assets/game-icons/listen-find.png'),
-    title: '听音找数',
-    color: colors.game.listen,
-    route: '/games/listen-find',
+    id: 'hanzi',
+    title: '📖 识字乐园',
+    games: [
+      {
+        id: 'hanzi-picture',
+        icon: require('../assets/game-icons/hanzi-picture.png'),
+        title: '看图选字',
+        color: colors.game.hanziPicture,
+        route: '/games/hanzi-picture',
+      },
+      {
+        id: 'hanzi-listen',
+        icon: require('../assets/game-icons/hanzi-listen.png'),
+        title: '听音选字',
+        color: colors.game.hanziListen,
+        route: '/games/hanzi-listen',
+      },
+    ],
   },
 ];
 
@@ -125,7 +171,7 @@ export default function HomeScreen() {
           <View style={styles.header}>
             <View style={styles.logoContainer}>
               <Image source={require('../assets/splash-icon.png')} style={styles.logoImage} />
-              <Text style={styles.logoText} numberOfLines={1}>数字乐园</Text>
+              <Text style={styles.logoText} numberOfLines={1}>快乐启蒙乐园</Text>
             </View>
             <TouchableOpacity
               onPress={() => router.push('/settings')}
@@ -142,20 +188,24 @@ export default function HomeScreen() {
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
-            <Text style={styles.sectionTitle}>🎮 选择游戏</Text>
-            <View style={styles.gamesGrid}>
-              {GAMES.map((game) => (
-                <GameCard
-                  key={game.id}
-                  icon={game.icon}
-                  title={game.title}
-                  color={game.color}
-                  onPress={() => router.push(game.route as Href)}
-                  style={{ width: cardWidth }}
-                  accessibilityLabel={`进入${game.title}`}
-                />
-              ))}
-            </View>
+            {GAME_SECTIONS.map((section) => (
+              <View key={section.id} style={styles.section}>
+                <Text style={styles.sectionTitle}>{section.title}</Text>
+                <View style={styles.gamesGrid}>
+                  {section.games.map((game) => (
+                    <GameCard
+                      key={game.id}
+                      icon={game.icon}
+                      title={game.title}
+                      color={game.color}
+                      onPress={() => router.push(game.route as Href)}
+                      style={{ width: cardWidth }}
+                      accessibilityLabel={`进入${game.title}`}
+                    />
+                  ))}
+                </View>
+              </View>
+            ))}
           </ScrollView>
         </View>
       </SafeAreaView>
@@ -197,6 +247,7 @@ const styles = StyleSheet.create({
     paddingTop: elementSpacing.normal,
     paddingBottom: elementSpacing.relaxed,
   },
+  section: { marginBottom: elementSpacing.relaxed },
   sectionTitle: {
     fontSize: fontSizes.button.medium,
     fontWeight: fontWeights.bold,

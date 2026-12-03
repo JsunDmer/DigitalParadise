@@ -49,6 +49,14 @@ function run() {
     () =>
       assertIncludes('app/games/listen-find.tsx', 'useSpeech', '听音找数玩法必须接入语音辅助'),
     () =>
+      assertIncludes('app/games/letter-match.tsx', 'useSpeech', '大小写配对玩法必须接入语音辅助'),
+    () =>
+      assertIncludes('app/games/letter-find.tsx', "'en-US'", '听音找字母必须使用英文语音播报'),
+    () =>
+      assertIncludes('app/games/hanzi-picture.tsx', 'useSpeech', '看图选字玩法必须接入语音辅助'),
+    () =>
+      assertIncludes('app/games/hanzi-listen.tsx', 'useSpeech', '听音选字玩法必须接入语音辅助'),
+    () =>
       assertIncludes('app/index.tsx', '/games/pattern', '首页必须提供找规律入口'),
     () =>
       assertIncludes('app/index.tsx', '/games/flash-count', '首页必须提供快速认数入口'),
@@ -56,6 +64,18 @@ function run() {
       assertIncludes('app/index.tsx', '/games/subtraction', '首页必须提供减法入口'),
     () =>
       assertIncludes('app/index.tsx', '/games/listen-find', '首页必须提供听音找数入口'),
+    () =>
+      assertIncludes('app/index.tsx', '/games/letter-match', '首页必须提供大小写配对入口'),
+    () =>
+      assertIncludes('app/index.tsx', '/games/letter-find', '首页必须提供听音找字母入口'),
+    () =>
+      assertIncludes('app/index.tsx', '/games/hanzi-picture', '首页必须提供看图选字入口'),
+    () =>
+      assertIncludes('app/index.tsx', '/games/hanzi-listen', '首页必须提供听音选字入口'),
+    () =>
+      assertIncludes('app/index.tsx', '字母冒险', '首页必须按科目分区展示字母游戏'),
+    () =>
+      assertIncludes('app/index.tsx', '识字乐园', '首页必须按科目分区展示识字游戏'),
   ];
 
   const failures = [];

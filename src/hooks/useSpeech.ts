@@ -2,6 +2,8 @@ import { useCallback } from 'react';
 import * as Speech from 'expo-speech';
 import { useSettingsStore } from '../stores/useSettingsStore';
 
+export type SpeechLanguage = 'zh-CN' | 'en-US';
+
 export function useSpeech() {
   const soundEnabled = useSettingsStore((state) => state.soundEnabled);
 
@@ -27,15 +29,15 @@ export function useSpeech() {
   );
 
   const speakText = useCallback(
-    async (text: string): Promise<void> => {
+    async (text: string, language: SpeechLanguage = 'zh-CN'): Promise<void> => {
       if (!soundEnabled) return;
 
       try {
         await Speech.stop();
         await Speech.speak(text, {
-          language: 'zh-CN',
-          pitch: 1.1,
-          rate: 0.9,
+          language,
+          pitch: language === 'en-US' ? 1.0 : 1.1,
+          rate: language === 'en-US' ? 0.85 : 0.9,
         });
       } catch (error) {
         console.error('Failed to speak text:', error);

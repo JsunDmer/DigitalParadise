@@ -88,6 +88,10 @@ export default function RootLayout() {
       <Stack.Screen name="games/flash-count" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="games/subtraction" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="games/listen-find" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="games/letter-match" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="games/letter-find" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="games/hanzi-picture" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="games/hanzi-listen" options={{ headerShown: false, animation: 'slide_from_right' }} />
     </Stack>
   );
 }
