@@ -12,14 +12,16 @@ import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
 import { useSound, useSpeech } from '@/hooks';
-import { HANZI_ALL, HANZI_BASIC, shuffleHanzi, type HanziItem } from '@/data/hanzi';
+import { HANZI_ALL, shuffleHanzi, type HanziItem } from '@/data/hanzi';
 
 const BUBBLE_GAP = spacing.sm;
 
+const POOL_SIZES = [20, 40, 60, 100, 150, 200, HANZI_ALL.length];
+
 const getConfigByLevel = (level: number): { bubbleCount: number; pool: HanziItem[] } => {
-  if (level <= 1) return { bubbleCount: 6, pool: HANZI_BASIC };
-  if (level <= 2) return { bubbleCount: 8, pool: HANZI_BASIC };
-  return { bubbleCount: 10, pool: HANZI_ALL };
+  const poolSize = POOL_SIZES[Math.min(level - 1, POOL_SIZES.length - 1)];
+  const bubbleCount = level <= 2 ? 6 : level <= 4 ? 8 : 10;
+  return { bubbleCount, pool: HANZI_ALL.slice(0, poolSize) };
 };
 
 interface HanziQuestion {

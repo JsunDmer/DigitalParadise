@@ -67,6 +67,26 @@ function run() {
     () =>
       assertIncludes('app/games/hanzi-word.tsx', 'useSpeech', '词语拼拼玩法必须接入语音辅助'),
     () =>
+      assertIncludes('src/data/hanzi.ts', 'HANZI_TIER_4', '识字字库必须按难度分级'),
+    () => {
+      const source = read('src/data/hanzi.ts');
+      const count = (source.match(/char: '/g) || []).length;
+      if (count < 300) {
+        throw new Error(`识字字库需覆盖至少 300 个常用字，当前 ${count} 个 -> src/data/hanzi.ts`);
+      }
+    },
+    () => {
+      const source = read('src/data/hanzi.ts');
+      const emojiCount = (source.match(/char: '[^']+', emoji: '/g) || []).length;
+      if (emojiCount < 100) {
+        throw new Error(`可配图具象字需覆盖至少 100 个，当前 ${emojiCount} 个 -> src/data/hanzi.ts`);
+      }
+    },
+    () =>
+      assertIncludes('app/games/hanzi-listen.tsx', 'HANZI_ALL.slice', '听音选字必须按关卡使用累积字池'),
+    () =>
+      assertIncludes('app/games/hanzi-picture.tsx', 'HANZI_PICTURABLE', '看图选字必须使用可配图字池'),
+    () =>
       assertIncludes('app/index.tsx', '/games/pattern', '首页必须提供找规律入口'),
     () =>
       assertIncludes('app/index.tsx', '/games/flash-count', '首页必须提供快速认数入口'),

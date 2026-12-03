@@ -6,13 +6,16 @@ import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing }
 import Header from '@/components/layout/Header';
 import TextChoiceCard from '@/components/game/TextChoiceCard';
 import { useSound, useSpeech } from '@/hooks';
-import { HANZI_ALL, HANZI_BASIC, shuffleHanzi, type HanziItem } from '@/data/hanzi';
+import { HANZI_PICTURABLE, shuffleHanzi, type HanziItem } from '@/data/hanzi';
 
 const OPTION_GAP = elementSpacing.normal;
 
+const POOL_SIZES = [12, 24, 40, 60, HANZI_PICTURABLE.length];
+
 const getConfigByLevel = (level: number): { pool: HanziItem[]; optionCount: number } => {
-  if (level <= 2) return { pool: HANZI_BASIC, optionCount: 3 };
-  return { pool: HANZI_ALL, optionCount: 4 };
+  const poolSize = POOL_SIZES[Math.min(level - 1, POOL_SIZES.length - 1)];
+  const optionCount = level <= 2 ? 3 : 4;
+  return { pool: HANZI_PICTURABLE.slice(0, poolSize), optionCount };
 };
 
 interface PictureQuestion {

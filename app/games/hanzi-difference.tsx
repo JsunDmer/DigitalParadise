@@ -21,7 +21,7 @@ interface DiffQuestion {
 
 const createQuestion = (level: number): DiffQuestion => {
   const gridSize = level <= 2 ? 3 : 4;
-  const pool = level <= 2 ? EASY_PAIRS : SIMILAR_PAIRS;
+  const pool = level <= 2 ? EASY_PAIRS : level <= 4 ? SIMILAR_PAIRS : HARD_PAIRS;
   const [first, second] = pool[Math.floor(Math.random() * pool.length)];
   const [major, minor] = Math.random() < 0.5 ? [first, second] : [second, first];
   const total = gridSize * gridSize;
