@@ -16,5 +16,14 @@ export {
 } from './useMatchingGameStore';
 export {
   useAdditionGameStore,
+  ADDITION_STAGE_NAMES,
   type AdditionGameState,
 } from './useAdditionGameStore';
+export {
+  useMathProgressStore,
+  useMathStageProgress,
+  MATH_STAGE_COUNT,
+  MATH_UNLOCK_CORRECT_TARGET,
+  MATH_STAGED_GAME_IDS,
+  type MathStageProgress,
+} from './useMathProgressStore';

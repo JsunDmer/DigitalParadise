@@ -7,6 +7,7 @@ interface StageSelectorProps {
   activeStage: number;
   color: string;
   onSelect: (stage: number) => void;
+  stages?: string[];
 }
 
 export default function StageSelector({
@@ -14,10 +15,11 @@ export default function StageSelector({
   activeStage,
   color,
   onSelect,
+  stages = HANZI_STAGE_NAMES,
 }: StageSelectorProps) {
   return (
     <View style={styles.row}>
-      {HANZI_STAGE_NAMES.map((name, index) => {
+      {stages.map((name, index) => {
         const stage = index + 1;
         const unlocked = stage <= unlockedStage;
         const active = stage === activeStage;
@@ -35,7 +37,7 @@ export default function StageSelector({
             activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityState={{ disabled: !unlocked, selected: active }}
-            accessibilityLabel={unlocked ? `第${stage}阶 ${name}字` : `第${stage}阶未解锁`}
+            accessibilityLabel={unlocked ? `第${stage}阶 ${name}` : `第${stage}阶未解锁`}
           >
             <Text
               style={[

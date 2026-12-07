@@ -1,11 +1,18 @@
 import { useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
+import { Alert, View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
 import OptionCard from '@/components/game/OptionCard';
-import { useAdditionGameStore } from '@/stores';
+import StageSelector from '@/components/game/StageSelector';
+import {
+  ADDITION_STAGE_NAMES,
+  MATH_STAGE_COUNT,
+  MATH_UNLOCK_CORRECT_TARGET,
+  useAdditionGameStore,
+  useMathStageProgress,
+} from '@/stores';
 import { useSound, useSpeech } from '@/hooks';
 
 const OPTION_GAP = elementSpacing.normal;
@@ -15,8 +22,11 @@ export default function AdditionGame() {
   const { width } = useWindowDimensions();
   const { playClick, playSuccess, playError } = useSound();
   const { speakText } = useSpeech();
+  const { activeStage, unlockedStage, stageCorrects, setActiveStage, recordCorrect } =
+    useMathStageProgress('addition');
 
   const {
+    stage,
     num1,
     num2,
     options,
@@ -27,10 +37,22 @@ export default function AdditionGame() {
     initGame,
     selectAnswer,
     clearSelection,
-    nextLevel,
   } = useAdditionGameStore();
 
-  useEffect(() => initGame(), [initGame]);
+  useEffect(() => initGame(activeStage), [initGame]);
+
+  useEffect(() => {
+    if (stage !== activeStage) {
+      initGame(activeStage);
+    }
+    // 依赖只需 activeStage：持久化恢复或切换阶段时重建题目
+  }, [activeStage]);
+
+  const handleStageSelect = (nextStage: number) => {
+    if (nextStage === activeStage) return;
+    playClick();
+    setActiveStage(nextStage);
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -42,9 +64,22 @@ export default function AdditionGame() {
   useEffect(() => {
     if (!isCompleted || !isCorrect) return;
     speakText(`太棒了！${num1}加${num2}等于${num1 + num2}！`);
-    const timer = setTimeout(() => nextLevel(), 1800);
+    const timer = setTimeout(() => {
+      initGame(activeStage);
+      const unlocked = recordCorrect(activeStage);
+      if (unlocked) {
+        Alert.alert(
+          '🎉 太棒了！',
+          `第 ${activeStage} 阶通关！已解锁第 ${unlocked} 阶「${ADDITION_STAGE_NAMES[unlocked - 1]}」`,
+          [
+            { text: '继续这一阶', style: 'cancel' },
+            { text: '去下一阶', onPress: () => handleStageSelect(unlocked) },
+          ]
+        );
+      }
+    }, 1800);
     return () => clearTimeout(timer);
-  }, [isCompleted, isCorrect, num1, num2, nextLevel, speakText]);
+  }, [isCompleted, isCorrect, num1, num2, activeStage, initGame, recordCorrect, speakText]);
 
   useEffect(() => {
     if (isCorrect !== false) return;
@@ -105,6 +140,14 @@ export default function AdditionGame() {
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Header title="" showBack onBackPress={handleBack} />
       <ScrollView style={styles.contentScroll} contentContainerStyle={styles.contentScrollContainer} showsVerticalScrollIndicator={false}>
+        <StageSelector
+          unlockedStage={unlockedStage}
+          activeStage={activeStage}
+          color={colors.game.addition}
+          onSelect={handleStageSelect}
+          stages={ADDITION_STAGE_NAMES}
+        />
+
         <View style={styles.storyCard}>
           <Text style={styles.storyText}>小明有 {num1} 个{itemIcon1}，又得到了 {num2} 个{itemIcon1}</Text>
           <Text style={styles.storyQuestion}>一共有多少个呢？</Text>
@@ -125,6 +168,12 @@ export default function AdditionGame() {
         </View>
 
         <View style={styles.answersContainer}>{renderOptions()}</View>
+
+        {activeStage === unlockedStage && unlockedStage < MATH_STAGE_COUNT && (
+          <Text style={styles.stageTip}>
+            {`本阶还差 ${Math.max(0, MATH_UNLOCK_CORRECT_TARGET - (stageCorrects?.[activeStage - 1] ?? 0))} 题解锁下一阶`}
+          </Text>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -188,4 +237,10 @@ const styles = StyleSheet.create({
   plusSign: { fontSize: fontSizes.title.small, fontWeight: fontWeights.bold, color: colors.game.addition },
   answersContainer: { paddingHorizontal: elementSpacing.normal, marginTop: elementSpacing.normal, alignItems: 'center' },
   optionRow: { flexDirection: 'row', justifyContent: 'center' },
+  stageTip: {
+    fontSize: fontSizes.caption,
+    color: colors.text.secondary,
+    textAlign: 'center',
+    marginTop: spacing.md,
+  },
 });

@@ -1,23 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
+import { Alert, View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
 import OptionCard from '@/components/game/OptionCard';
+import StageSelector from '@/components/game/StageSelector';
+import {
+  MATH_STAGE_COUNT,
+  MATH_UNLOCK_CORRECT_TARGET,
+  useMathStageProgress,
+} from '@/stores';
 import { useSound, useSpeech } from '@/hooks';
 
 const OPTION_GAP = elementSpacing.normal;
 const GAME_ITEMS = ['🍎', '🍊', '🍋', '🍇', '🍓', '🍪', '🎈', '🧸'];
 
-const getRangeByLevel = (level: number): { maxNum: number; maxTake: number } => {
-  if (level <= 1) return { maxNum: 5, maxTake: 2 };
-  if (level <= 2) return { maxNum: 8, maxTake: 3 };
-  return { maxNum: 10, maxTake: 5 };
+export const SUBTRACTION_STAGE_NAMES = ['5以内', '8以内', '10以内', '20以内'];
+
+const getRangeByStage = (stage: number): { maxNum: number; maxTake: number } => {
+  if (stage <= 1) return { maxNum: 5, maxTake: 2 };
+  if (stage <= 2) return { maxNum: 8, maxTake: 3 };
+  if (stage <= 3) return { maxNum: 10, maxTake: 5 };
+  return { maxNum: 20, maxTake: 10 };
 };
 
-const generateProblem = (level: number): { num1: number; num2: number } => {
-  const { maxNum, maxTake } = getRangeByLevel(level);
+const generateProblem = (stage: number): { num1: number; num2: number } => {
+  const { maxNum, maxTake } = getRangeByStage(stage);
   const num1 = Math.floor(Math.random() * (maxNum - 1)) + 2;
   const num2 = Math.floor(Math.random() * Math.min(num1, maxTake)) + 1;
   return { num1, num2 };
@@ -32,8 +41,8 @@ const shuffle = <T,>(list: T[]): T[] => {
   return copy;
 };
 
-const generateOptions = (correct: number): number[] => {
-  const maxOption = Math.max(12, correct);
+const generateOptions = (correct: number, maxNum: number): number[] => {
+  const maxOption = Math.max(12, maxNum);
   const pool = Array.from({ length: maxOption + 1 }, (_, index) => index).filter(
     (number) => number !== correct
   );
@@ -43,15 +52,22 @@ const generateOptions = (correct: number): number[] => {
 const pickIcon = (): string => GAME_ITEMS[Math.floor(Math.random() * GAME_ITEMS.length)];
 
 interface SubtractionQuestion {
+  stage: number;
   num1: number;
   num2: number;
   options: number[];
   itemIcon: string;
 }
 
-const createQuestion = (level: number): SubtractionQuestion => {
-  const { num1, num2 } = generateProblem(level);
-  return { num1, num2, options: generateOptions(num1 - num2), itemIcon: pickIcon() };
+const createQuestion = (stage: number): SubtractionQuestion => {
+  const { num1, num2 } = generateProblem(stage);
+  return {
+    stage,
+    num1,
+    num2,
+    options: generateOptions(num1 - num2, getRangeByStage(stage).maxNum),
+    itemIcon: pickIcon(),
+  };
 };
 
 export default function SubtractionGame() {
@@ -59,10 +75,11 @@ export default function SubtractionGame() {
   const { width } = useWindowDimensions();
   const { playClick, playSuccess, playError } = useSound();
   const { speakText } = useSpeech();
+  const { activeStage, unlockedStage, stageCorrects, setActiveStage, recordCorrect } =
+    useMathStageProgress('subtraction');
 
-  const [level, setLevel] = useState(1);
   const [progress, setProgress] = useState(0);
-  const [question, setQuestion] = useState<SubtractionQuestion>(() => createQuestion(1));
+  const [question, setQuestion] = useState<SubtractionQuestion>(() => createQuestion(activeStage));
   const [selected, setSelected] = useState<number | null>(null);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
 
@@ -71,6 +88,29 @@ export default function SubtractionGame() {
   const isCompleted = isCorrect === true;
   const nextTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleStageSelect = (stage: number) => {
+    if (stage === activeStage) return;
+    playClick();
+    setActiveStage(stage);
+  };
+
+  useEffect(() => {
+    if (question.stage !== activeStage) {
+      if (nextTimer.current) {
+        clearTimeout(nextTimer.current);
+        nextTimer.current = null;
+      }
+      if (wrongTimer.current) {
+        clearTimeout(wrongTimer.current);
+        wrongTimer.current = null;
+      }
+      setSelected(null);
+      setIsCorrect(null);
+      setQuestion(createQuestion(activeStage));
+    }
+    // 依赖只需 activeStage：持久化恢复或切换阶段时重建题目
+  }, [activeStage]);
 
   useEffect(
     () => () => {
@@ -91,18 +131,26 @@ export default function SubtractionGame() {
     if (!isCompleted) return;
     speakText(`太棒了！${num1}减${num2}等于${correctAnswer}！`);
     nextTimer.current = setTimeout(() => {
-      const newProgress = progress + 1;
-      const newLevel = Math.floor(newProgress / 5) + 1;
-      setProgress(newProgress);
-      setLevel(newLevel);
-      setQuestion(createQuestion(newLevel));
+      setProgress((count) => count + 1);
       setSelected(null);
       setIsCorrect(null);
+      setQuestion(createQuestion(activeStage));
+      const unlocked = recordCorrect(activeStage);
+      if (unlocked) {
+        Alert.alert(
+          '🎉 太棒了！',
+          `第 ${activeStage} 阶通关！已解锁第 ${unlocked} 阶「${SUBTRACTION_STAGE_NAMES[unlocked - 1]}」`,
+          [
+            { text: '继续这一阶', style: 'cancel' },
+            { text: '去下一阶', onPress: () => handleStageSelect(unlocked) },
+          ]
+        );
+      }
     }, 1800);
     return () => {
       if (nextTimer.current) clearTimeout(nextTimer.current);
     };
-  }, [isCompleted, num1, num2, correctAnswer, progress, speakText]);
+  }, [isCompleted, num1, num2, correctAnswer, activeStage, recordCorrect, speakText]);
 
   useEffect(() => {
     if (isCorrect !== false) return;
@@ -175,6 +223,14 @@ export default function SubtractionGame() {
       <Header title="" showBack onBackPress={() => router.back()} />
 
       <ScrollView style={styles.contentScroll} contentContainerStyle={styles.contentScrollContainer} showsVerticalScrollIndicator={false}>
+        <StageSelector
+          unlockedStage={unlockedStage}
+          activeStage={activeStage}
+          color={colors.game.subtraction}
+          onSelect={handleStageSelect}
+          stages={SUBTRACTION_STAGE_NAMES}
+        />
+
         <View style={styles.storyCard}>
           <Text style={styles.storyText}>小明有 {num1} 个{itemIcon}，吃掉了 {num2} 个</Text>
           <Text style={styles.storyQuestion}>还剩几个呢？</Text>
@@ -191,6 +247,11 @@ export default function SubtractionGame() {
         <View style={styles.answersContainer}>{renderOptions()}</View>
 
         <Text style={styles.scoreText}>答对: {progress} 题</Text>
+        {activeStage === unlockedStage && unlockedStage < MATH_STAGE_COUNT && (
+          <Text style={styles.stageTip}>
+            {`本阶还差 ${Math.max(0, MATH_UNLOCK_CORRECT_TARGET - (stageCorrects?.[activeStage - 1] ?? 0))} 题解锁下一阶`}
+          </Text>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -261,5 +322,11 @@ const styles = StyleSheet.create({
     color: colors.text.secondary,
     textAlign: 'center',
     marginTop: elementSpacing.normal,
+  },
+  stageTip: {
+    fontSize: fontSizes.caption,
+    color: colors.text.secondary,
+    textAlign: 'center',
+    marginTop: spacing.xs,
   },
 });

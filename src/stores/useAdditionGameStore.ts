@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 
+export const ADDITION_STAGE_NAMES = ['5以内', '10以内', '15以内', '20以内'];
+
 export interface AdditionGameState {
+  stage: number;
   num1: number;
   num2: number;
   correctAnswer: number;
@@ -8,47 +11,48 @@ export interface AdditionGameState {
   selectedAnswer: number | null;
   isCorrect: boolean | null;
   isCompleted: boolean;
-  level: number;
-  stars: number;
   itemIcon1: string;
-  itemIcon2: string;
-  completedCount: number; // 完成次数，每5次算一关
 }
 
 interface AdditionGameActions {
-  initGame: () => void;
+  initGame: (stage: number) => void;
   selectAnswer: (answer: number) => void;
   clearSelection: () => void;
-  resetGame: () => void;
-  nextLevel: () => void;
-  calculateStars: () => number;
 }
 
 interface AdditionGameStore extends AdditionGameState, AdditionGameActions {}
 
 const GAME_ITEMS = ['🍎', '🍊', '🍋', '🍇', '🍓', '🌟', '🎈', '🎁', '🧸', '🌈', '🌸', '🍪'];
 
-const generateOptions = (correctAnswer: number): number[] => {
+const getMaxSumByStage = (stage: number): number => {
+  if (stage <= 1) return 5;
+  if (stage <= 2) return 10;
+  if (stage <= 3) return 15;
+  return 20;
+};
+
+const generateProblem = (stage: number): { num1: number; num2: number } => {
+  const maxSum = getMaxSumByStage(stage);
+  const num1 = Math.floor(Math.random() * (maxSum - 1)) + 1;
+  const num2 = Math.floor(Math.random() * (maxSum - num1)) + 1;
+  return { num1, num2 };
+};
+
+const generateOptions = (correctAnswer: number, maxSum: number): number[] => {
   const options = new Set<number>();
   options.add(correctAnswer);
-  
+
+  const maxOption = maxSum + 5;
   while (options.size < 6) {
     const offset = Math.floor(Math.random() * 5) + 1;
     const direction = Math.random() > 0.5 ? 1 : -1;
     const option = correctAnswer + offset * direction;
-    if (option > 0 && option <= 20 && option !== correctAnswer) {
+    if (option > 0 && option <= maxOption && option !== correctAnswer) {
       options.add(option);
     }
   }
-  
-  return Array.from(options).sort(() => Math.random() - 0.5);
-};
 
-const generateProblem = (level: number): { num1: number; num2: number } => {
-  const maxNum = Math.min(5 + level, 10);
-  const num1 = Math.floor(Math.random() * maxNum) + 1;
-  const num2 = Math.floor(Math.random() * maxNum) + 1;
-  return { num1, num2 };
+  return Array.from(options).sort(() => Math.random() - 0.5);
 };
 
 const getRandomIcon = (): string => {
@@ -56,6 +60,7 @@ const getRandomIcon = (): string => {
 };
 
 const initialState: AdditionGameState = {
+  stage: 1,
   num1: 3,
   num2: 2,
   correctAnswer: 5,
@@ -63,33 +68,25 @@ const initialState: AdditionGameState = {
   selectedAnswer: null,
   isCorrect: null,
   isCompleted: false,
-  level: 1,
-  stars: 0,
   itemIcon1: '🍎',
-  itemIcon2: '🍊',
-  completedCount: 0,
 };
 
 export const useAdditionGameStore = create<AdditionGameStore>((set, get) => ({
   ...initialState,
 
-  initGame: () => {
-    const state = get();
-    const { num1, num2 } = generateProblem(state.level);
+  initGame: (stage) => {
+    const { num1, num2 } = generateProblem(stage);
     const correctAnswer = num1 + num2;
-    const options = generateOptions(correctAnswer);
-    
     set({
+      stage,
       num1,
       num2,
       correctAnswer,
-      options,
+      options: generateOptions(correctAnswer, getMaxSumByStage(stage)),
       selectedAnswer: null,
       isCorrect: null,
       isCompleted: false,
-      stars: 0,
       itemIcon1: getRandomIcon(),
-      itemIcon2: getRandomIcon(),
     });
   },
 
@@ -103,62 +100,9 @@ export const useAdditionGameStore = create<AdditionGameStore>((set, get) => ({
     set({
       selectedAnswer: answer,
       isCorrect,
-      isCompleted: isCorrect, // 只有答对了才算完成
-      stars: isCorrect ? 5 : 0,
+      isCompleted: isCorrect,
     });
   },
 
   clearSelection: () => set({ selectedAnswer: null, isCorrect: null }),
-
-  resetGame: () => {
-    const { num1, num2 } = generateProblem(1);
-    const correctAnswer = num1 + num2;
-    const options = generateOptions(correctAnswer);
-
-    set({
-      num1,
-      num2,
-      correctAnswer,
-      options,
-      selectedAnswer: null,
-      isCorrect: null,
-      isCompleted: false,
-      level: 1,
-      stars: 0,
-      itemIcon1: getRandomIcon(),
-      itemIcon2: getRandomIcon(),
-      completedCount: 0,
-    });
-  },
-
-  nextLevel: () => {
-    const state = get();
-    const newCompletedCount = state.completedCount + 1;
-    const { num1, num2 } = generateProblem(Math.floor(newCompletedCount / 5) + 1);
-    const correctAnswer = num1 + num2;
-    const options = generateOptions(correctAnswer);
-
-    set({
-      num1,
-      num2,
-      correctAnswer,
-      options,
-      selectedAnswer: null,
-      isCorrect: null,
-      isCompleted: false,
-      level: Math.floor(newCompletedCount / 5) + 1, // 每5次算一关
-      stars: 0,
-      itemIcon1: getRandomIcon(),
-      itemIcon2: getRandomIcon(),
-      completedCount: newCompletedCount,
-    });
-  },
-
-  calculateStars: () => {
-    const state = get();
-    if (state.isCorrect) {
-      return 5;
-    }
-    return 0;
-  },
 }));

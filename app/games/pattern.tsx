@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, useWindowDimensions } from 'react-native';
+import { Alert, View, Text, StyleSheet, TouchableOpacity, ScrollView, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
+import StageSelector from '@/components/game/StageSelector';
+import { MATH_STAGE_COUNT, MATH_UNLOCK_CORRECT_TARGET, useMathStageProgress } from '@/stores';
 import { useSound, useSpeech } from '@/hooks';
 
 const SYMBOL_POOL = ['🍎', '🍌', '⭐', '🌸', '🚗', '🐱', '🐟', '⚽', '🎈', '🌈', '🍓', '🍇'];
 const OPTION_GAP = spacing.sm;
 
-const getUnitShapesByLevel = (level: number): number[][] => {
-  if (level <= 1) return [[1, 1]];
-  if (level <= 2) return [[1, 1], [2, 2]];
-  if (level <= 4) return [[1, 1], [2, 2], [2, 1]];
+export const PATTERN_STAGE_NAMES = ['交替', '双联', '变化', '三元素'];
+
+const getUnitShapesByStage = (stage: number): number[][] => {
+  if (stage <= 1) return [[1, 1]];
+  if (stage <= 2) return [[1, 1], [2, 2]];
+  if (stage <= 3) return [[1, 1], [2, 2], [2, 1]];
   return [[2, 2], [2, 1], [1, 2], [1, 1, 1]];
 };
 
@@ -36,13 +40,14 @@ const buildUnit = (shape: number[]): string[] => {
 };
 
 interface PatternQuestion {
+  stage: number;
   items: string[];
   answer: string;
   options: string[];
 }
 
-const generateQuestion = (level: number): PatternQuestion => {
-  const shapes = getUnitShapesByLevel(level);
+const generateQuestion = (stage: number): PatternQuestion => {
+  const shapes = getUnitShapesByStage(stage);
   const unit = buildUnit(shapes[Math.floor(Math.random() * shapes.length)]);
   const visibleCount = Math.min(7, unit.length + 2 + (Math.random() < 0.4 ? 1 : 0));
   const items = Array.from({ length: visibleCount }, (_, index) => unit[index % unit.length]);
@@ -55,7 +60,7 @@ const generateQuestion = (level: number): PatternQuestion => {
   }
   const options = [answer, ...distractors.slice(0, 2)].sort(() => Math.random() - 0.5);
 
-  return { items, answer, options };
+  return { stage, items, answer, options };
 };
 
 export default function PatternGame() {
@@ -64,14 +69,38 @@ export default function PatternGame() {
   const isTablet = width >= 700;
   const { playClick, playSuccess, playError } = useSound();
   const { speakText } = useSpeech();
+  const { activeStage, unlockedStage, stageCorrects, setActiveStage, recordCorrect } =
+    useMathStageProgress('pattern');
 
-  const [level, setLevel] = useState(1);
-  const [question, setQuestion] = useState<PatternQuestion>(() => generateQuestion(1));
+  const [question, setQuestion] = useState<PatternQuestion>(() => generateQuestion(activeStage));
   const [selected, setSelected] = useState<string | null>(null);
   const [isCompleted, setIsCompleted] = useState(false);
   const [progress, setProgress] = useState(0);
   const nextTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleStageSelect = (stage: number) => {
+    if (stage === activeStage) return;
+    playClick();
+    setActiveStage(stage);
+  };
+
+  useEffect(() => {
+    if (question.stage !== activeStage) {
+      if (nextTimer.current) {
+        clearTimeout(nextTimer.current);
+        nextTimer.current = null;
+      }
+      if (wrongTimer.current) {
+        clearTimeout(wrongTimer.current);
+        wrongTimer.current = null;
+      }
+      setSelected(null);
+      setIsCompleted(false);
+      setQuestion(generateQuestion(activeStage));
+    }
+    // 依赖只需 activeStage：持久化恢复或切换阶段时重建题目
+  }, [activeStage]);
 
   useEffect(
     () => () => {
@@ -98,13 +127,21 @@ export default function PatternGame() {
       playSuccess();
       speakText('太棒了，答对啦！');
       nextTimer.current = setTimeout(() => {
-        const newProgress = progress + 1;
-        const newLevel = Math.floor(newProgress / 5) + 1;
-        setProgress(newProgress);
-        setLevel(newLevel);
-        setQuestion(generateQuestion(newLevel));
+        setProgress((count) => count + 1);
         setSelected(null);
         setIsCompleted(false);
+        setQuestion(generateQuestion(activeStage));
+        const unlocked = recordCorrect(activeStage);
+        if (unlocked) {
+          Alert.alert(
+            '🎉 太棒了！',
+            `第 ${activeStage} 阶通关！已解锁第 ${unlocked} 阶「${PATTERN_STAGE_NAMES[unlocked - 1]}」`,
+            [
+              { text: '继续这一阶', style: 'cancel' },
+              { text: '去下一阶', onPress: () => handleStageSelect(unlocked) },
+            ]
+          );
+        }
       }, 1600);
     } else {
       playError();
@@ -130,6 +167,14 @@ export default function PatternGame() {
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.questionText}>找规律，下一个是什么？</Text>
+
+        <StageSelector
+          unlockedStage={unlockedStage}
+          activeStage={activeStage}
+          color={colors.game.pattern}
+          onSelect={handleStageSelect}
+          stages={PATTERN_STAGE_NAMES}
+        />
 
         <View style={styles.sequenceCard}>
           <View style={styles.sequenceRow}>
@@ -161,6 +206,11 @@ export default function PatternGame() {
         </View>
 
         <Text style={styles.scoreText}>答对: {progress} 题</Text>
+        {activeStage === unlockedStage && unlockedStage < MATH_STAGE_COUNT && (
+          <Text style={styles.stageTip}>
+            {`本阶还差 ${Math.max(0, MATH_UNLOCK_CORRECT_TARGET - (stageCorrects?.[activeStage - 1] ?? 0))} 题解锁下一阶`}
+          </Text>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -237,5 +287,11 @@ const styles = StyleSheet.create({
     color: colors.text.secondary,
     textAlign: 'center',
     marginTop: spacing.xl,
+  },
+  stageTip: {
+    fontSize: fontSizes.caption,
+    color: colors.text.secondary,
+    textAlign: 'center',
+    marginTop: spacing.xs,
   },
 });

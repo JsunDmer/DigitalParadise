@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   View,
   Text,
   StyleSheet,
@@ -11,14 +12,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
+import StageSelector from '@/components/game/StageSelector';
+import { MATH_STAGE_COUNT, MATH_UNLOCK_CORRECT_TARGET, useMathStageProgress } from '@/stores';
 import { useSound, useSpeech } from '@/hooks';
 
 const BUBBLE_GAP = spacing.sm;
 
-const getConfigByLevel = (level: number): { poolMax: number; bubbleCount: number } => {
-  if (level <= 1) return { poolMax: 6, bubbleCount: 6 };
-  if (level <= 2) return { poolMax: 9, bubbleCount: 8 };
-  return { poolMax: 10, bubbleCount: 10 };
+export const LISTEN_STAGE_NAMES = ['6以内', '8以内', '10以内', '12以内'];
+
+const getConfigByStage = (stage: number): { poolMax: number; bubbleCount: number } => {
+  if (stage <= 1) return { poolMax: 6, bubbleCount: 6 };
+  if (stage <= 2) return { poolMax: 8, bubbleCount: 8 };
+  if (stage <= 3) return { poolMax: 10, bubbleCount: 10 };
+  return { poolMax: 12, bubbleCount: 12 };
 };
 
 const shuffle = <T,>(list: T[]): T[] => {
@@ -31,17 +37,18 @@ const shuffle = <T,>(list: T[]): T[] => {
 };
 
 interface ListenQuestion {
+  stage: number;
   target: number;
   bubbles: number[];
 }
 
-const createQuestion = (level: number): ListenQuestion => {
-  const { poolMax, bubbleCount } = getConfigByLevel(level);
+const createQuestion = (stage: number): ListenQuestion => {
+  const { poolMax, bubbleCount } = getConfigByStage(stage);
   const pool = Array.from({ length: poolMax }, (_, index) => index + 1);
   const target = pool[Math.floor(Math.random() * pool.length)];
   const others = shuffle(pool.filter((number) => number !== target));
   const bubbles = shuffle([target, ...others.slice(0, bubbleCount - 1)]);
-  return { target, bubbles };
+  return { stage, target, bubbles };
 };
 
 export default function ListenFindGame() {
@@ -49,10 +56,11 @@ export default function ListenFindGame() {
   const { width } = useWindowDimensions();
   const { playClick, playSuccess, playError } = useSound();
   const { speakText, soundEnabled } = useSpeech();
+  const { activeStage, unlockedStage, stageCorrects, setActiveStage, recordCorrect } =
+    useMathStageProgress('listen');
 
-  const [level, setLevel] = useState(1);
   const [progress, setProgress] = useState(0);
-  const [question, setQuestion] = useState<ListenQuestion>(() => createQuestion(1));
+  const [question, setQuestion] = useState<ListenQuestion>(() => createQuestion(activeStage));
   const [wrongPick, setWrongPick] = useState<number | null>(null);
   const [correctPick, setCorrectPick] = useState<number | null>(null);
   const nextTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -60,6 +68,29 @@ export default function ListenFindGame() {
 
   const { target, bubbles } = question;
   const isCompleted = correctPick !== null;
+
+  const handleStageSelect = (stage: number) => {
+    if (stage === activeStage) return;
+    playClick();
+    setActiveStage(stage);
+  };
+
+  useEffect(() => {
+    if (question.stage !== activeStage) {
+      if (nextTimer.current) {
+        clearTimeout(nextTimer.current);
+        nextTimer.current = null;
+      }
+      if (wrongTimer.current) {
+        clearTimeout(wrongTimer.current);
+        wrongTimer.current = null;
+      }
+      setWrongPick(null);
+      setCorrectPick(null);
+      setQuestion(createQuestion(activeStage));
+    }
+    // 依赖只需 activeStage：持久化恢复或切换阶段时重建题目
+  }, [activeStage]);
 
   useEffect(
     () => () => {
@@ -96,12 +127,20 @@ export default function ListenFindGame() {
           clearTimeout(nextTimer.current);
           nextTimer.current = null;
         }
-        const newProgress = progress + 1;
-        const newLevel = Math.floor(newProgress / 5) + 1;
-        setProgress(newProgress);
-        setLevel(newLevel);
-        setQuestion(createQuestion(newLevel));
+        setProgress((count) => count + 1);
         setCorrectPick(null);
+        setQuestion(createQuestion(activeStage));
+        const unlocked = recordCorrect(activeStage);
+        if (unlocked) {
+          Alert.alert(
+            '🎉 太棒了！',
+            `第 ${activeStage} 阶通关！已解锁第 ${unlocked} 阶「${LISTEN_STAGE_NAMES[unlocked - 1]}」`,
+            [
+              { text: '继续这一阶', style: 'cancel' },
+              { text: '去下一阶', onPress: () => handleStageSelect(unlocked) },
+            ]
+          );
+        }
       };
       if (soundEnabled) {
         speakText(`答对了！这就是 ${target}！`, 'zh-CN', { onDone: advance });
@@ -166,6 +205,14 @@ export default function ListenFindGame() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.questionText}>听一听，点出我说的数字</Text>
 
+        <StageSelector
+          unlockedStage={unlockedStage}
+          activeStage={activeStage}
+          color={colors.game.listen}
+          onSelect={handleStageSelect}
+          stages={LISTEN_STAGE_NAMES}
+        />
+
         <View style={styles.controlsRow}>
           <TouchableOpacity
             style={styles.replayButton}
@@ -186,6 +233,11 @@ export default function ListenFindGame() {
         <View style={styles.bubblesGrid}>{renderBubbles()}</View>
 
         <Text style={styles.scoreText}>答对: {progress} 题</Text>
+        {activeStage === unlockedStage && unlockedStage < MATH_STAGE_COUNT && (
+          <Text style={styles.stageTip}>
+            {`本阶还差 ${Math.max(0, MATH_UNLOCK_CORRECT_TARGET - (stageCorrects?.[activeStage - 1] ?? 0))} 题解锁下一阶`}
+          </Text>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -254,5 +306,11 @@ const styles = StyleSheet.create({
     color: colors.text.secondary,
     textAlign: 'center',
     marginTop: spacing.xl,
+  },
+  stageTip: {
+    fontSize: fontSizes.caption,
+    color: colors.text.secondary,
+    textAlign: 'center',
+    marginTop: spacing.xs,
   },
 });

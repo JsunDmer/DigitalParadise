@@ -1,19 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
+import { Alert, View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing, lighten } from '@/theme';
 import Header from '@/components/layout/Header';
 import OptionCard from '@/components/game/OptionCard';
+import StageSelector from '@/components/game/StageSelector';
+import { MATH_STAGE_COUNT, MATH_UNLOCK_CORRECT_TARGET, useMathStageProgress } from '@/stores';
 import { useSound, useSpeech } from '@/hooks';
 
 const OPTION_GAP = elementSpacing.normal;
 const DOT_COLORS = [colors.game.flash, lighten(colors.game.flash, 0.35)];
 
-const getConfigByLevel = (level: number): { maxCount: number; showMs: number } => {
-  if (level <= 1) return { maxCount: 5, showMs: 2400 };
-  if (level <= 2) return { maxCount: 7, showMs: 2000 };
-  return { maxCount: 10, showMs: 1600 };
+export const FLASH_STAGE_NAMES = ['5个', '7个', '10个', '快闪'];
+
+const getConfigByStage = (stage: number): { maxCount: number; showMs: number } => {
+  if (stage <= 1) return { maxCount: 5, showMs: 2400 };
+  if (stage <= 2) return { maxCount: 7, showMs: 2000 };
+  if (stage <= 3) return { maxCount: 10, showMs: 1600 };
+  return { maxCount: 10, showMs: 1100 };
 };
 
 const shuffle = <T,>(list: T[]): T[] => {
@@ -34,14 +39,15 @@ const generateOptions = (correct: number, maxCount: number): number[] => {
 };
 
 interface FlashQuestion {
+  stage: number;
   dotCount: number;
   options: number[];
 }
 
-const createQuestion = (level: number): FlashQuestion => {
-  const { maxCount } = getConfigByLevel(level);
+const createQuestion = (stage: number): FlashQuestion => {
+  const { maxCount } = getConfigByStage(stage);
   const dotCount = Math.floor(Math.random() * maxCount) + 1;
-  return { dotCount, options: generateOptions(dotCount, maxCount) };
+  return { stage, dotCount, options: generateOptions(dotCount, maxCount) };
 };
 
 type Phase = 'showing' | 'answering';
@@ -51,16 +57,42 @@ export default function FlashCountGame() {
   const { width } = useWindowDimensions();
   const { playClick, playSuccess, playError } = useSound();
   const { speakText } = useSpeech();
+  const { activeStage, unlockedStage, stageCorrects, setActiveStage, recordCorrect } =
+    useMathStageProgress('flash');
 
-  const [level, setLevel] = useState(1);
-  const [progress, setProgress] = useState(0);
-  const [question, setQuestion] = useState<FlashQuestion>(() => createQuestion(1));
+  const [question, setQuestion] = useState<FlashQuestion>(() => createQuestion(activeStage));
   const [phase, setPhase] = useState<Phase>('showing');
   const [peek, setPeek] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [locked, setLocked] = useState(false);
+  const [progress, setProgress] = useState(0);
   const nextTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleStageSelect = (stage: number) => {
+    if (stage === activeStage) return;
+    playClick();
+    setActiveStage(stage);
+  };
+
+  useEffect(() => {
+    if (question.stage !== activeStage) {
+      if (nextTimer.current) {
+        clearTimeout(nextTimer.current);
+        nextTimer.current = null;
+      }
+      if (wrongTimer.current) {
+        clearTimeout(wrongTimer.current);
+        wrongTimer.current = null;
+      }
+      setSelected(null);
+      setLocked(false);
+      setPeek(0);
+      setPhase('showing');
+      setQuestion(createQuestion(activeStage));
+    }
+    // 依赖只需 activeStage：持久化恢复或切换阶段时重建题目
+  }, [activeStage]);
 
   useEffect(
     () => () => {
@@ -71,11 +103,11 @@ export default function FlashCountGame() {
   );
 
   useEffect(() => {
-    const { showMs } = getConfigByLevel(level);
+    const { showMs } = getConfigByStage(question.stage);
     setPhase('showing');
     const showTimer = setTimeout(() => setPhase('answering'), showMs);
     return () => clearTimeout(showTimer);
-  }, [question, peek, level]);
+  }, [question, peek]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -94,14 +126,22 @@ export default function FlashCountGame() {
       playSuccess();
       speakText(`太棒了，是${question.dotCount}个！`);
       nextTimer.current = setTimeout(() => {
-        const newProgress = progress + 1;
-        const newLevel = Math.floor(newProgress / 5) + 1;
-        setProgress(newProgress);
-        setLevel(newLevel);
-        setQuestion(createQuestion(newLevel));
+        setProgress((count) => count + 1);
         setSelected(null);
         setLocked(false);
         setPeek(0);
+        setQuestion(createQuestion(activeStage));
+        const unlocked = recordCorrect(activeStage);
+        if (unlocked) {
+          Alert.alert(
+            '🎉 太棒了！',
+            `第 ${activeStage} 阶通关！已解锁第 ${unlocked} 阶「${FLASH_STAGE_NAMES[unlocked - 1]}」`,
+            [
+              { text: '继续这一阶', style: 'cancel' },
+              { text: '去下一阶', onPress: () => handleStageSelect(unlocked) },
+            ]
+          );
+        }
       }, 1700);
     } else {
       playError();
@@ -173,6 +213,14 @@ export default function FlashCountGame() {
           {phase === 'showing' ? '👀 仔细看圆点…' : '有几个圆点？'}
         </Text>
 
+        <StageSelector
+          unlockedStage={unlockedStage}
+          activeStage={activeStage}
+          color={colors.game.flash}
+          onSelect={handleStageSelect}
+          stages={FLASH_STAGE_NAMES}
+        />
+
         <View style={styles.flashCard}>
           {phase === 'showing' ? (
             <View style={styles.dotsGrid}>{renderDots()}</View>
@@ -184,6 +232,11 @@ export default function FlashCountGame() {
         {phase === 'answering' && <View style={styles.answersContainer}>{renderOptions()}</View>}
 
         <Text style={styles.scoreText}>答对: {progress} 题</Text>
+        {activeStage === unlockedStage && unlockedStage < MATH_STAGE_COUNT && (
+          <Text style={styles.stageTip}>
+            {`本阶还差 ${Math.max(0, MATH_UNLOCK_CORRECT_TARGET - (stageCorrects?.[activeStage - 1] ?? 0))} 题解锁下一阶`}
+          </Text>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -239,5 +292,11 @@ const styles = StyleSheet.create({
     color: colors.text.secondary,
     textAlign: 'center',
     marginTop: spacing.xl,
+  },
+  stageTip: {
+    fontSize: fontSizes.caption,
+    color: colors.text.secondary,
+    textAlign: 'center',
+    marginTop: spacing.xs,
   },
 });

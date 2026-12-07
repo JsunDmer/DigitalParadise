@@ -14,6 +14,7 @@ import Header from '@/components/layout/Header';
 import { SettingSwitch } from '@/components/ui';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { useHanziProgressStore } from '@/stores/useHanziProgressStore';
+import { MATH_STAGED_GAME_IDS, MATH_STAGE_COUNT, useMathProgressStore } from '@/stores/useMathProgressStore';
 import { HANZI_STAGE_NAMES } from '@/data/hanzi';
 import {
   CURRENT_VERSION_NAME,
@@ -37,6 +38,13 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { soundEnabled, musicEnabled, toggleSound, toggleMusic } = useSettingsStore();
   const { unlockedStage, resetProgress } = useHanziProgressStore();
+  const mathProgress = useMathProgressStore((state) => state.progress);
+  const resetMathProgress = useMathProgressStore((state) => state.resetProgress);
+  const totalUnlockedMathStages = MATH_STAGED_GAME_IDS.reduce(
+    (sum, gameId) => sum + (mathProgress[gameId]?.unlockedStage ?? 1),
+    0
+  );
+  const maxMathStages = MATH_STAGED_GAME_IDS.length * MATH_STAGE_COUNT;
   const [checking, setChecking] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -51,6 +59,17 @@ export default function SettingsScreen() {
       ]
     );
   }, [resetProgress]);
+
+  const handleResetMath = useCallback(() => {
+    Alert.alert(
+      '重置数学学习进度',
+      '加法、减法、找规律、快速认数、听音找数将回到第 1 阶，已解锁的阶段需要重新通关解锁。确定重置吗？',
+      [
+        { text: '取消', style: 'cancel' },
+        { text: '重置', style: 'destructive', onPress: () => resetMathProgress() },
+      ]
+    );
+  }, [resetMathProgress]);
 
   const handleDownload = useCallback(async (update: UpdateInfo) => {
     setDownloading(true);
@@ -129,6 +148,27 @@ export default function SettingsScreen() {
             </TouchableOpacity>
             <Text style={styles.hint}>
               认字游戏按 4 阶由易到难学习，每阶答对 15 题解锁下一阶。重置后回到第 1 阶。
+            </Text>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>🔢 数学学习</Text>
+            <TouchableOpacity
+              style={[styles.itemCard, styles.settingItem]}
+              onPress={handleResetMath}
+              accessibilityRole="button"
+              accessibilityLabel="重置数学学习进度"
+            >
+              <View style={styles.iconContainer}>
+                <Text style={styles.itemIcon}>🔁</Text>
+              </View>
+              <Text style={styles.itemLabel}>重置数学学习进度</Text>
+              <Text style={styles.itemValue} numberOfLines={1}>
+                已解锁 {totalUnlockedMathStages}/{maxMathStages} 阶
+              </Text>
+            </TouchableOpacity>
+            <Text style={styles.hint}>
+              加法、减法、找规律、快速认数、听音找数按 4 阶由易到难学习，每阶答对 10 题解锁下一阶。重置后各玩法回到第 1 阶。
             </Text>
           </View>
 

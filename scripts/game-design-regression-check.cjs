@@ -128,6 +128,34 @@ function run() {
       assertIncludes('app/index.tsx', '字母冒险', '首页必须按科目分区展示字母游戏'),
     () =>
       assertIncludes('app/index.tsx', '识字乐园', '首页必须按科目分区展示识字游戏'),
+    () =>
+      assertIncludes(
+        'src/stores/useMathProgressStore.ts',
+        'recordCorrect',
+        '数学阶梯必须按阶累计答对题数'
+      ),
+    () =>
+      assertIncludes(
+        'src/stores/useMathProgressStore.ts',
+        'resetProgress',
+        '数学阶梯进度必须支持家长重置'
+      ),
+    () =>
+      assertIncludes('app/games/addition.tsx', 'StageSelector', '加法必须支持选择学习阶段'),
+    () =>
+      assertIncludes('app/games/subtraction.tsx', 'StageSelector', '减法必须支持选择学习阶段'),
+    () =>
+      assertIncludes('app/games/pattern.tsx', 'StageSelector', '找规律必须支持选择学习阶段'),
+    () =>
+      assertIncludes('app/games/flash-count.tsx', 'StageSelector', '快速认数必须支持选择学习阶段'),
+    () =>
+      assertIncludes('app/games/listen-find.tsx', 'StageSelector', '听音找数必须支持选择学习阶段'),
+    () =>
+      assertIncludes(
+        'app/settings.tsx',
+        'useMathProgressStore',
+        '设置页必须提供数学学习进度重置入口'
+      ),
   ];
 
   const failures = [];
