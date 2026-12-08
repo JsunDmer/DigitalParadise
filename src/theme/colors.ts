@@ -25,6 +25,7 @@ export const colors = {
     hanziListen: '#26A69A',
     hanziDifference: '#FFB300',
     hanziWord: '#5C6BC0',
+    hanziRadical: '#E07A5F',
   },
 
   background: '#FFF9F0',

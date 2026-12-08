@@ -169,6 +169,13 @@ const GAME_SECTIONS = [
         color: colors.game.hanziWord,
         route: '/games/hanzi-word',
       },
+      {
+        id: 'hanzi-radical',
+        icon: require('../assets/game-icons/hanzi-radical.png'),
+        title: '偏旁拼字',
+        color: colors.game.hanziRadical,
+        route: '/games/hanzi-radical',
+      },
     ],
   },
 ];
