@@ -13,8 +13,10 @@ import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
 import StageSelector from '@/components/game/StageSelector';
+import MascotBar from '@/components/game/MascotBar';
+import JuiceBurst from '@/components/animations/JuiceBurst';
 import { MATH_STAGE_COUNT, MATH_UNLOCK_CORRECT_TARGET, useMathStageProgress } from '@/stores';
-import { useSound, useSpeech } from '@/hooks';
+import { useJuice, useSound, useSpeech } from '@/hooks';
 
 const BUBBLE_GAP = spacing.sm;
 
@@ -54,8 +56,9 @@ const createQuestion = (stage: number): ListenQuestion => {
 export default function ListenFindGame() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { playClick, playSuccess, playError } = useSound();
+  const { playClick } = useSound();
   const { speakText, soundEnabled } = useSpeech();
+  const { combo, burstKey, mood, celebrate, oops } = useJuice();
   const { activeStage, unlockedStage, stageCorrects, setActiveStage, recordCorrect } =
     useMathStageProgress('listen');
 
@@ -118,7 +121,7 @@ export default function ListenFindGame() {
 
     if (number === target) {
       setCorrectPick(number);
-      playSuccess();
+      celebrate();
       let advanced = false;
       const advance = () => {
         if (advanced) return;
@@ -148,7 +151,7 @@ export default function ListenFindGame() {
       nextTimer.current = setTimeout(advance, soundEnabled ? 4000 : 1500);
     } else {
       setWrongPick(number);
-      playError();
+      oops();
       speakText(`再听一听，找出 ${target}！`);
       wrongTimer.current = setTimeout(() => setWrongPick(null), 1600);
     }
@@ -203,7 +206,14 @@ export default function ListenFindGame() {
       <Header title="" showBack onBackPress={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.questionText}>听一听，点出我说的数字</Text>
+        <MascotBar
+          animal="bear"
+          name="熊大力"
+          line="听一听，点出我说的数字"
+          mood={mood}
+          combo={combo}
+          color={colors.game.listen}
+        />
 
         <StageSelector
           unlockedStage={unlockedStage}
@@ -239,6 +249,7 @@ export default function ListenFindGame() {
           </Text>
         )}
       </ScrollView>
+      <JuiceBurst burstKey={burstKey} color={colors.game.listen} />
     </SafeAreaView>
   );
 }

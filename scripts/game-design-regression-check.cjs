@@ -73,9 +73,35 @@ function run() {
     () =>
       assertIncludes('app/games/hanzi-radical.tsx', 'useSpeech', '偏旁拼字玩法必须接入语音辅助'),
     () =>
+      assertIncludes('app/games/hanzi-radical.tsx', 'useSpeech', '偏旁拼字玩法必须接入语音辅助'),
+    () =>
       assertIncludes('app/games/hanzi-radical.tsx', 'StageSelector', '偏旁拼字必须支持选择学习阶段'),
     () =>
       assertIncludes('app/index.tsx', '/games/hanzi-radical', '首页必须提供偏旁拼字入口'),
+    ...[
+      'counting',
+      'compare',
+      'addition',
+      'pattern',
+      'flash-count',
+      'subtraction',
+      'listen-find',
+      'letter-match',
+      'letter-find',
+      'letter-sequence',
+      'letter-phonics',
+      'word-spell',
+      'hanzi-picture',
+      'hanzi-listen',
+      'hanzi-difference',
+      'hanzi-word',
+      'hanzi-radical',
+    ].map(
+      (game) => () =>
+        assertIncludes(`app/games/${game}.tsx`, 'useJuice', `${game} 必须接入连击手感反馈`)
+    ),
+    () =>
+      assertIncludes('app/matching-game.tsx', 'useJuice', '数字配对必须接入连击手感反馈'),
     () =>
       assertIncludes('src/data/hanzi.ts', 'HANZI_TIER_4', '识字字库必须按难度分级'),
     () => {

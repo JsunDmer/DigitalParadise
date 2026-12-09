@@ -11,7 +11,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
-import { useSound, useSpeech } from '@/hooks';
+import MascotBar from '@/components/game/MascotBar';
+import JuiceBurst from '@/components/animations/JuiceBurst';
+import { useJuice, useSound, useSpeech } from '@/hooks';
 import { ALL_LETTERS, SAFE_LETTERS, shuffle } from '@/data/letters';
 
 const BUBBLE_GAP = spacing.sm;
@@ -38,8 +40,9 @@ const createQuestion = (level: number): LetterQuestion => {
 export default function LetterFindGame() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { playClick, playSuccess, playError } = useSound();
+  const { playClick } = useSound();
   const { speakText, soundEnabled } = useSpeech();
+  const { combo, burstKey, mood, celebrate, oops } = useJuice();
 
   const [level, setLevel] = useState(1);
   const [progress, setProgress] = useState(0);
@@ -78,7 +81,7 @@ export default function LetterFindGame() {
 
     if (letter === target) {
       setCorrectPick(letter);
-      playSuccess();
+      celebrate();
       let advanced = false;
       const advance = () => {
         if (advanced) return;
@@ -100,7 +103,7 @@ export default function LetterFindGame() {
       nextTimer.current = setTimeout(advance, soundEnabled ? 4000 : 1500);
     } else {
       setWrongPick(letter);
-      playError();
+      oops();
       speakText(`Listen again! Find the letter ${target}!`, 'en-US');
       wrongTimer.current = setTimeout(() => setWrongPick(null), 1600);
     }
@@ -155,7 +158,14 @@ export default function LetterFindGame() {
       <Header title="" showBack onBackPress={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.questionText}>听一听，点出我读的字母</Text>
+        <MascotBar
+          animal="fox"
+          name="狐小满"
+          line="听一听，点出我读的字母"
+          mood={mood}
+          combo={combo}
+          color={colors.game.letterFind}
+        />
 
         <View style={styles.controlsRow}>
           <TouchableOpacity
@@ -178,6 +188,7 @@ export default function LetterFindGame() {
 
         <Text style={styles.scoreText}>答对: {progress} 题</Text>
       </ScrollView>
+      <JuiceBurst burstKey={burstKey} color={colors.game.letterFind} />
     </SafeAreaView>
   );
 }

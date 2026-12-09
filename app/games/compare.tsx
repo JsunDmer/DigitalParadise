@@ -4,7 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
-import { useSound, useSpeech } from '@/hooks';
+import MascotBar from '@/components/game/MascotBar';
+import JuiceBurst from '@/components/animations/JuiceBurst';
+import { useJuice, useSpeech } from '@/hooks';
 
 const ITEM_ICONS = ['🍎', '🍊', '🍋', '🍇', '🍓', '⭐'];
 const TABLET_BREAKPOINT = 700;
@@ -33,7 +35,7 @@ export default function CompareGame() {
   const [selectedSide, setSelectedSide] = useState<'left' | 'right' | null>(null);
   const [totalCorrect, setTotalCorrect] = useState(0);
   const [itemIcon, setItemIcon] = useState(() => ITEM_ICONS[Math.floor(Math.random() * ITEM_ICONS.length)]);
-  const { playSuccess, playError } = useSound();
+  const { combo, burstKey, mood, celebrate, oops } = useJuice();
   const { speakText } = useSpeech();
   const nextQuestionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -60,11 +62,11 @@ export default function CompareGame() {
 
       const isAnswerCorrect = side === correctAnswer;
       if (isAnswerCorrect) {
-        playSuccess();
+        celebrate();
         setTotalCorrect((count) => count + 1);
         speakText('太棒了，答对了！');
       } else {
-        playError();
+        oops();
         speakText(`再数一数，${correctAnswer === 'left' ? '左边' : '右边'}更多哦`);
       }
 
@@ -77,7 +79,7 @@ export default function CompareGame() {
         isAnswerCorrect ? 1600 : 2600
       );
     },
-    [selectedSide, correctAnswer, playSuccess, playError, speakText]
+    [selectedSide, correctAnswer, celebrate, oops, speakText]
   );
 
   const revealed = selectedSide !== null;
@@ -94,7 +96,14 @@ export default function CompareGame() {
       <Header title="" showBack onBackPress={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.questionText}>哪边物品更多？</Text>
+        <MascotBar
+          animal="bear"
+          name="熊大力"
+          line="哪边物品更多？数一数吧！"
+          mood={mood}
+          combo={combo}
+          color={colors.game.compare}
+        />
 
         <View style={styles.sidesContainer}>
           <TouchableOpacity
@@ -126,6 +135,7 @@ export default function CompareGame() {
 
         <Text style={styles.scoreText}>答对: {totalCorrect} 题</Text>
       </ScrollView>
+      <JuiceBurst burstKey={burstKey} color={colors.game.compare} />
     </SafeAreaView>
   );
 }

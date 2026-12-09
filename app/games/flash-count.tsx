@@ -6,8 +6,10 @@ import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing, 
 import Header from '@/components/layout/Header';
 import OptionCard from '@/components/game/OptionCard';
 import StageSelector from '@/components/game/StageSelector';
+import MascotBar from '@/components/game/MascotBar';
+import JuiceBurst from '@/components/animations/JuiceBurst';
 import { MATH_STAGE_COUNT, MATH_UNLOCK_CORRECT_TARGET, useMathStageProgress } from '@/stores';
-import { useSound, useSpeech } from '@/hooks';
+import { useJuice, useSound, useSpeech } from '@/hooks';
 
 const OPTION_GAP = elementSpacing.normal;
 const DOT_COLORS = [colors.game.flash, lighten(colors.game.flash, 0.35)];
@@ -55,8 +57,9 @@ type Phase = 'showing' | 'answering';
 export default function FlashCountGame() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { playClick, playSuccess, playError } = useSound();
+  const { playClick } = useSound();
   const { speakText } = useSpeech();
+  const { combo, burstKey, mood, celebrate, oops } = useJuice();
   const { activeStage, unlockedStage, stageCorrects, setActiveStage, recordCorrect } =
     useMathStageProgress('flash');
 
@@ -123,7 +126,7 @@ export default function FlashCountGame() {
 
     if (number === question.dotCount) {
       setLocked(true);
-      playSuccess();
+      celebrate();
       speakText(`太棒了，是${question.dotCount}个！`);
       nextTimer.current = setTimeout(() => {
         setProgress((count) => count + 1);
@@ -144,7 +147,7 @@ export default function FlashCountGame() {
         }
       }, 1700);
     } else {
-      playError();
+      oops();
       speakText('再看一看，重新数一数');
       wrongTimer.current = setTimeout(() => {
         setSelected(null);
@@ -209,9 +212,14 @@ export default function FlashCountGame() {
       <Header title="" showBack onBackPress={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.questionText}>
-          {phase === 'showing' ? '👀 仔细看圆点…' : '有几个圆点？'}
-        </Text>
+        <MascotBar
+          animal="bear"
+          name="熊大力"
+          line={phase === 'showing' ? '👀 仔细看圆点…' : '有几个圆点？'}
+          mood={mood}
+          combo={combo}
+          color={colors.game.flash}
+        />
 
         <StageSelector
           unlockedStage={unlockedStage}
@@ -238,6 +246,7 @@ export default function FlashCountGame() {
           </Text>
         )}
       </ScrollView>
+      <JuiceBurst burstKey={burstKey} color={colors.game.flash} />
     </SafeAreaView>
   );
 }

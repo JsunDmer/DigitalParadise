@@ -6,6 +6,8 @@ import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing }
 import Header from '@/components/layout/Header';
 import OptionCard from '@/components/game/OptionCard';
 import StageSelector from '@/components/game/StageSelector';
+import MascotBar from '@/components/game/MascotBar';
+import JuiceBurst from '@/components/animations/JuiceBurst';
 import {
   ADDITION_STAGE_NAMES,
   MATH_STAGE_COUNT,
@@ -13,15 +15,16 @@ import {
   useAdditionGameStore,
   useMathStageProgress,
 } from '@/stores';
-import { useSound, useSpeech } from '@/hooks';
+import { useJuice, useSound, useSpeech } from '@/hooks';
 
 const OPTION_GAP = elementSpacing.normal;
 
 export default function AdditionGame() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { playClick, playSuccess, playError } = useSound();
+  const { playClick } = useSound();
   const { speakText } = useSpeech();
+  const { combo, burstKey, mood, celebrate, oops } = useJuice();
   const { activeStage, unlockedStage, stageCorrects, setActiveStage, recordCorrect } =
     useMathStageProgress('addition');
 
@@ -93,9 +96,9 @@ export default function AdditionGame() {
     playClick();
     selectAnswer(number);
     if (number === num1 + num2) {
-      playSuccess();
+      celebrate();
     } else {
-      playError();
+      oops();
     }
   };
 
@@ -148,6 +151,16 @@ export default function AdditionGame() {
           stages={ADDITION_STAGE_NAMES}
         />
 
+        <MascotBar
+          animal="bear"
+          name="熊大力"
+          line="算一算，一共有多少个？"
+          mood={mood}
+          combo={combo}
+          color={colors.game.addition}
+          style={{ marginHorizontal: elementSpacing.normal, marginTop: elementSpacing.tight }}
+        />
+
         <View style={styles.storyCard}>
           <Text style={styles.storyText}>小明有 {num1} 个{itemIcon1}，又得到了 {num2} 个{itemIcon1}</Text>
           <Text style={styles.storyQuestion}>一共有多少个呢？</Text>
@@ -175,6 +188,7 @@ export default function AdditionGame() {
           </Text>
         )}
       </ScrollView>
+      <JuiceBurst burstKey={burstKey} color={colors.game.addition} />
     </SafeAreaView>
   );
 }

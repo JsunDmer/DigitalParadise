@@ -5,7 +5,9 @@ import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
 import TextChoiceCard from '@/components/game/TextChoiceCard';
-import { useSound, useSpeech } from '@/hooks';
+import MascotBar from '@/components/game/MascotBar';
+import JuiceBurst from '@/components/animations/JuiceBurst';
+import { useJuice, useSound, useSpeech } from '@/hooks';
 import { ALL_LETTERS, shuffle } from '@/data/letters';
 import { PHONICS_EASY_LETTERS, PHONICS_WORDS, type PhonicsWord } from '@/data/words';
 
@@ -33,8 +35,9 @@ const createQuestion = (level: number): PhonicsQuestion => {
 export default function LetterPhonicsGame() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { playClick, playSuccess, playError } = useSound();
+  const { playClick } = useSound();
   const { speakText, soundEnabled } = useSpeech();
+  const { combo, burstKey, mood, celebrate, oops } = useJuice();
 
   const [level, setLevel] = useState(1);
   const [progress, setProgress] = useState(0);
@@ -74,7 +77,7 @@ export default function LetterPhonicsGame() {
     setAnswered(letter);
 
     if (letter === item.letter) {
-      playSuccess();
+      celebrate();
       let advanced = false;
       const advance = () => {
         if (advanced) return;
@@ -98,7 +101,7 @@ export default function LetterPhonicsGame() {
       }
       nextTimer.current = setTimeout(advance, soundEnabled ? 5000 : 1800);
     } else {
-      playError();
+      oops();
       speakText('再想一想哦');
       wrongTimer.current = setTimeout(() => setAnswered(null), 800);
     }
@@ -117,7 +120,14 @@ export default function LetterPhonicsGame() {
       <Header title="" showBack onBackPress={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.questionText}>这个词的第一个字母是？</Text>
+        <MascotBar
+          animal="fox"
+          name="狐小满"
+          line="这个词的第一个字母是？"
+          mood={mood}
+          combo={combo}
+          color={colors.game.letterPhonics}
+        />
 
         <View style={styles.wordCard}>
           <Text style={styles.wordEmoji}>{item.emoji}</Text>
@@ -157,6 +167,7 @@ export default function LetterPhonicsGame() {
 
         <Text style={styles.scoreText}>答对: {progress} 题</Text>
       </ScrollView>
+      <JuiceBurst burstKey={burstKey} color={colors.game.letterPhonics} />
     </SafeAreaView>
   );
 }

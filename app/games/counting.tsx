@@ -5,8 +5,10 @@ import { useRouter } from 'expo-router';
 import { colors, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
 import GameItem from '@/components/game/GameItem';
+import MascotBar from '@/components/game/MascotBar';
+import JuiceBurst from '@/components/animations/JuiceBurst';
 import { useCountingGameStore, CountingItem } from '@/stores';
-import { useSound, useSpeech } from '@/hooks';
+import { useJuice, useSound, useSpeech } from '@/hooks';
 
 const GAME_ITEMS = ['🍎', '🍊', '🍋', '🍇', '🍓', '🌟', '🎈', '🎁', '🧸'];
 const TABLET_BREAKPOINT = 600;
@@ -21,8 +23,9 @@ export default function CountingGame() {
   const isTablet = Math.min(width, height) >= TABLET_BREAKPOINT;
   const targetNumberSize = Math.min(76, Math.max(48, Math.floor(Math.min(width, height) * 0.16)));
   const [itemIcon, setItemIcon] = useState('🍎');
-  const { playClick, playSuccess } = useSound();
+  const { playClick } = useSound();
   const { speakNumber, speakText } = useSpeech();
+  const { combo, burstKey, mood, celebrate } = useJuice();
 
   const {
     targetNumber,
@@ -42,14 +45,14 @@ export default function CountingGame() {
 
   useEffect(() => {
     if (!isCompleted) return;
-    playSuccess();
+    celebrate();
     speakText(`太棒了！你数到了${targetNumber}！`);
     const timer = setTimeout(() => {
       nextLevel();
       setItemIcon(pickRandomIcon());
     }, 1800);
     return () => clearTimeout(timer);
-  }, [isCompleted, targetNumber, nextLevel, playSuccess, speakText]);
+  }, [isCompleted, targetNumber, nextLevel, celebrate, speakText]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -112,6 +115,17 @@ export default function CountingGame() {
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Header title="" showBack onBackPress={handleBack} />
 
+      <MascotBar
+        animal="bear"
+        name="熊大力"
+        line={`数到 ${targetNumber}，点一点开始数吧！`}
+        mood={mood}
+        combo={combo}
+        color={colors.game.count}
+        size={50}
+        style={{ marginHorizontal: elementSpacing.normal, marginTop: spacing.xs }}
+      />
+
       <View style={[styles.targetCard, isLandscape && styles.targetCardLandscape]}>
         <Text style={styles.targetLabel}>请 数 到</Text>
         <Text style={[styles.targetNumber, { fontSize: targetNumberSize, lineHeight: targetNumberSize + 8 }]}>
@@ -130,6 +144,7 @@ export default function CountingGame() {
           {renderCounterBlocks()}
         </ScrollView>
       </View>
+      <JuiceBurst burstKey={burstKey} color={colors.game.count} />
     </SafeAreaView>
   );
 }

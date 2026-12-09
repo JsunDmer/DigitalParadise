@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
-  Image,
   View,
   Text,
   StyleSheet,
@@ -22,7 +21,10 @@ import {
 } from '@/theme';
 import Header from '@/components/layout/Header';
 import StageSelector from '@/components/game/StageSelector';
-import { useSound, useSpeech } from '@/hooks';
+import Mascot from '@/components/game/Mascot';
+import { MASCOT_IMAGES, type MascotAnimal } from '@/components/game/MascotBar';
+import JuiceBurst from '@/components/animations/JuiceBurst';
+import { useJuice, useSound, useSpeech } from '@/hooks';
 import {
   RADICAL_MEANINGS,
   RADICAL_SOUNDS,
@@ -58,8 +60,9 @@ type ResolvedState =
 export default function HanziRadicalGame() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { playClick, playSuccess, playError } = useSound();
+  const { playClick } = useSound();
   const { speakText, stopSpeaking, soundEnabled } = useSpeech();
+  const { combo, burstKey, mood, celebrate, oops } = useJuice();
   const { activeStage, unlockedStage, stageCorrects, setActiveStage, recordCorrect } =
     useHanziProgressStore();
 
@@ -171,7 +174,7 @@ export default function HanziRadicalGame() {
 
     if (made && made.char === currentOrder.char) {
       setResolved({ type: 'right' });
-      playSuccess();
+      celebrate();
       const meaning = RADICAL_MEANINGS[meaningId];
       const soundPart = RADICAL_SOUNDS[soundId];
       const line = `对啦！${meaning.glyph}加${soundPart.glyph}，就是「${currentOrder.char}」——${currentOrder.word}的${currentOrder.char}！`;
@@ -191,7 +194,7 @@ export default function HanziRadicalGame() {
       return;
     }
 
-    playError();
+    oops();
     let dismiss = () => {};
     if (made) {
       setResolved({ type: 'wrong', madeChar: made.char });
@@ -345,9 +348,19 @@ export default function HanziRadicalGame() {
         />
 
         <View style={styles.orderCard}>
-          <Image source={stage.animal.image} style={styles.animalImage} resizeMode="cover" />
+          <Mascot
+            image={MASCOT_IMAGES[stage.animal.id as MascotAnimal].idle}
+            joyImage={MASCOT_IMAGES[stage.animal.id as MascotAnimal].joy}
+            sadImage={MASCOT_IMAGES[stage.animal.id as MascotAnimal].sad}
+            mood={mood}
+            size={96}
+            borderColor={colors.game.hanziRadical}
+          />
           <View style={styles.orderBubble}>
-            <Text style={styles.orderName}>{stage.animal.name}要一块招牌</Text>
+            <View style={styles.orderNameRow}>
+              <Text style={styles.orderName}>{stage.animal.name}要一块招牌</Text>
+              {combo >= 2 && <Text style={styles.comboText}>🔥 连对 {combo}</Text>}
+            </View>
             <View style={styles.orderWordRow}>
               <Text style={styles.orderWord}>{blankWord(order.word, order.char)}</Text>
               <View style={styles.pinyinChip}>
@@ -465,6 +478,7 @@ export default function HanziRadicalGame() {
           </Text>
         )}
       </ScrollView>
+      <JuiceBurst burstKey={burstKey} color={colors.game.hanziRadical} />
     </SafeAreaView>
   );
 }
@@ -499,8 +513,7 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: lighten(colors.game.hanziRadical, 0.6),
     backgroundColor: '#FFF6E9',
-  },
-  orderBubble: {
+  },  orderBubble: {
     flex: 1,
     backgroundColor: colors.surface,
     borderRadius: borderRadius.xl,
@@ -511,11 +524,22 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
+  orderNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginBottom: spacing.xs,
+  },
   orderName: {
     fontSize: fontSizes.body.small,
     fontWeight: fontWeights.bold,
     color: colors.game.hanziRadical,
-    marginBottom: spacing.xs,
+  },
+  comboText: {
+    fontSize: fontSizes.caption,
+    fontWeight: fontWeights.bold,
+    color: colors.game.hanziRadical,
   },
   orderWordRow: {
     flexDirection: 'row',

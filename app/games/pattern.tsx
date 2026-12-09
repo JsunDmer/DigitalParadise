@@ -5,8 +5,10 @@ import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
 import StageSelector from '@/components/game/StageSelector';
+import MascotBar from '@/components/game/MascotBar';
+import JuiceBurst from '@/components/animations/JuiceBurst';
 import { MATH_STAGE_COUNT, MATH_UNLOCK_CORRECT_TARGET, useMathStageProgress } from '@/stores';
-import { useSound, useSpeech } from '@/hooks';
+import { useJuice, useSound, useSpeech } from '@/hooks';
 
 const SYMBOL_POOL = ['🍎', '🍌', '⭐', '🌸', '🚗', '🐱', '🐟', '⚽', '🎈', '🌈', '🍓', '🍇'];
 const OPTION_GAP = spacing.sm;
@@ -67,8 +69,9 @@ export default function PatternGame() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isTablet = width >= 700;
-  const { playClick, playSuccess, playError } = useSound();
+  const { playClick } = useSound();
   const { speakText } = useSpeech();
+  const { combo, burstKey, mood, celebrate, oops } = useJuice();
   const { activeStage, unlockedStage, stageCorrects, setActiveStage, recordCorrect } =
     useMathStageProgress('pattern');
 
@@ -124,7 +127,7 @@ export default function PatternGame() {
 
     if (option === question.answer) {
       setIsCompleted(true);
-      playSuccess();
+      celebrate();
       speakText('太棒了，答对啦！');
       nextTimer.current = setTimeout(() => {
         setProgress((count) => count + 1);
@@ -144,7 +147,7 @@ export default function PatternGame() {
         }
       }, 1600);
     } else {
-      playError();
+      oops();
       speakText('再想一想哦');
       wrongTimer.current = setTimeout(() => setSelected(null), 900);
     }
@@ -166,7 +169,14 @@ export default function PatternGame() {
       <Header title="" showBack onBackPress={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.questionText}>找规律，下一个是什么？</Text>
+        <MascotBar
+          animal="bear"
+          name="熊大力"
+          line="找规律，下一个是什么？"
+          mood={mood}
+          combo={combo}
+          color={colors.game.pattern}
+        />
 
         <StageSelector
           unlockedStage={unlockedStage}
@@ -212,6 +222,7 @@ export default function PatternGame() {
           </Text>
         )}
       </ScrollView>
+      <JuiceBurst burstKey={burstKey} color={colors.game.pattern} />
     </SafeAreaView>
   );
 }

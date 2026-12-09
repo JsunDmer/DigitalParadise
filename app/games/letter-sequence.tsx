@@ -5,7 +5,9 @@ import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
 import TextChoiceCard from '@/components/game/TextChoiceCard';
-import { useSound, useSpeech } from '@/hooks';
+import MascotBar from '@/components/game/MascotBar';
+import JuiceBurst from '@/components/animations/JuiceBurst';
+import { useJuice, useSound, useSpeech } from '@/hooks';
 import { ALL_LETTERS, shuffle } from '@/data/letters';
 
 const CARD_GAP = spacing.sm;
@@ -36,8 +38,9 @@ const createQuestion = (level: number): SequenceQuestion => {
 export default function LetterSequenceGame() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { playClick, playSuccess, playError } = useSound();
+  const { playClick } = useSound();
   const { speakText, soundEnabled } = useSpeech();
+  const { combo, burstKey, mood, celebrate, oops } = useJuice();
 
   const [level, setLevel] = useState(1);
   const [progress, setProgress] = useState(0);
@@ -69,7 +72,7 @@ export default function LetterSequenceGame() {
     setAnswered(letter);
 
     if (letter === question.missing) {
-      playSuccess();
+      celebrate();
       let advanced = false;
       const advance = () => {
         if (advanced) return;
@@ -90,7 +93,7 @@ export default function LetterSequenceGame() {
       }
       nextTimer.current = setTimeout(advance, soundEnabled ? 5000 : 1800);
     } else {
-      playError();
+      oops();
       speakText('再想一想哦');
       wrongTimer.current = setTimeout(() => setAnswered(null), 800);
     }
@@ -111,7 +114,14 @@ export default function LetterSequenceGame() {
       <Header title="" showBack onBackPress={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.questionText}>哪个字母不见了呢？</Text>
+        <MascotBar
+          animal="fox"
+          name="狐小满"
+          line="哪个字母不见了呢？"
+          mood={mood}
+          combo={combo}
+          color={colors.game.letterSequence}
+        />
 
         <View style={[styles.sequenceRow, { gap: CARD_GAP }]}>
           {question.sequence.map((letter, index) => {
@@ -151,6 +161,7 @@ export default function LetterSequenceGame() {
 
         <Text style={styles.scoreText}>答对: {progress} 题</Text>
       </ScrollView>
+      <JuiceBurst burstKey={burstKey} color={colors.game.letterSequence} />
     </SafeAreaView>
   );
 }

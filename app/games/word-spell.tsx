@@ -5,7 +5,9 @@ import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
 import TextChoiceCard from '@/components/game/TextChoiceCard';
-import { useSound, useSpeech } from '@/hooks';
+import MascotBar from '@/components/game/MascotBar';
+import JuiceBurst from '@/components/animations/JuiceBurst';
+import { useJuice, useSound, useSpeech } from '@/hooks';
 import { ALL_LETTERS, shuffle } from '@/data/letters';
 import { SPELL_WORDS_3, SPELL_WORDS_4, SPELL_WORDS_5, type SpellWord } from '@/data/words';
 
@@ -39,8 +41,9 @@ const createQuestion = (level: number): SpellQuestion => {
 export default function WordSpellGame() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { playClick, playSuccess, playError } = useSound();
+  const { playClick } = useSound();
   const { speakText, soundEnabled } = useSpeech();
+  const { combo, burstKey, mood, celebrate, oops } = useJuice();
 
   const [level, setLevel] = useState(1);
   const [progress, setProgress] = useState(0);
@@ -104,7 +107,7 @@ export default function WordSpellGame() {
 
     if (attempt === item.word) {
       setLocked(true);
-      playSuccess();
+      celebrate();
       let advanced = false;
       const guardedAdvance = () => {
         if (advanced) return;
@@ -120,7 +123,7 @@ export default function WordSpellGame() {
       nextTimer.current = setTimeout(guardedAdvance, soundEnabled ? 5000 : 1800);
     } else {
       setWrong(true);
-      playError();
+      oops();
       speakText('再试一次哦');
       wrongTimer.current = setTimeout(() => {
         setPicked([]);
@@ -200,7 +203,14 @@ export default function WordSpellGame() {
       <Header title="" showBack onBackPress={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.questionText}>按顺序点字母，拼出单词吧！</Text>
+        <MascotBar
+          animal="fox"
+          name="狐小满"
+          line="按顺序点字母，拼出单词吧！"
+          mood={mood}
+          combo={combo}
+          color={colors.game.wordSpell}
+        />
 
         <View style={styles.pictureWrap}>
           <Text style={styles.pictureEmoji}>{item.emoji}</Text>
@@ -224,6 +234,7 @@ export default function WordSpellGame() {
 
         <Text style={styles.scoreText}>答对: {progress} 题</Text>
       </ScrollView>
+      <JuiceBurst burstKey={burstKey} color={colors.game.wordSpell} />
     </SafeAreaView>
   );
 }

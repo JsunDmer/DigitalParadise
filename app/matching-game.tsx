@@ -5,9 +5,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, withSequence, withTiming, useSharedValue } from 'react-native-reanimated';
 import Header from '@/components/layout/Header';
 import NumberCard from '@/components/game/NumberCard';
+import Mascot from '@/components/game/Mascot';
+import { MASCOT_IMAGES } from '@/components/game/MascotBar';
 import CompletionModal from '@/components/game/CompletionModal';
+import JuiceBurst from '@/components/animations/JuiceBurst';
 import { useMatchingGameStore } from '@/stores';
-import { useSound, useSpeech } from '@/hooks';
+import { useJuice, useSound, useSpeech } from '@/hooks';
 import { colors, layout, spacing, borderRadius, fontSizes, fontWeights } from '@/theme';
 
 const CARD_GAP = 12;
@@ -45,8 +48,9 @@ export default function MatchingGameScreen() {
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
   const [lastMatchedCount, setLastMatchedCount] = useState(0);
-  const { playClick, playSuccess } = useSound();
+  const { playClick } = useSound();
   const { speakNumber, speakText } = useSpeech();
+  const { burstKey, mood, celebrate } = useJuice();
 
   const { cards, matchedPairs, totalPairs, isCompleted, lastMatchedNumber, initializeGame, flipCard, resetGame } = useMatchingGameStore();
   const { cardSize } = useMemo(
@@ -58,12 +62,12 @@ export default function MatchingGameScreen() {
 
   useEffect(() => {
     if (matchedPairs > lastMatchedCount) {
-      playSuccess();
+      celebrate();
       if (lastMatchedNumber !== null) speakNumber(lastMatchedNumber);
       setLastMatchedCount(matchedPairs);
     }
     if (isCompleted) speakText('太棒了！你完成了所有配对！');
-  }, [matchedPairs, isCompleted, lastMatchedCount, playSuccess, speakNumber, speakText, lastMatchedNumber]);
+  }, [matchedPairs, isCompleted, lastMatchedCount, celebrate, speakNumber, speakText, lastMatchedNumber]);
 
   const handleBackPress = () => router.back();
   const handleCardPress = (cardId: number) => { playClick(); flipCard(cardId); };
@@ -77,8 +81,18 @@ export default function MatchingGameScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Header title="" showBack onBackPress={handleBackPress} />
       <View style={[styles.hintArea, isLandscape && styles.hintAreaLandscape]}>
-        <Text style={styles.hintTitle}>找到相同的数字！</Text>
-        <Text style={styles.hintSubtitle}>剩余: {remainingPairs} 对</Text>
+        <Mascot
+          image={MASCOT_IMAGES.bear.idle}
+          joyImage={MASCOT_IMAGES.bear.joy}
+          sadImage={MASCOT_IMAGES.bear.sad}
+          mood={mood}
+          size={isLandscape ? 40 : 52}
+          borderColor={colors.game.match}
+        />
+        <View style={styles.hintTextWrap}>
+          <Text style={styles.hintTitle}>找到相同的数字！</Text>
+          <Text style={styles.hintSubtitle}>剩余: {remainingPairs} 对</Text>
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.gridContainer} showsVerticalScrollIndicator={false}>
@@ -107,6 +121,7 @@ export default function MatchingGameScreen() {
         onClose={handleRestart}
         onContinue={handleRestart}
       />
+      <JuiceBurst burstKey={burstKey} color={colors.game.match} />
     </SafeAreaView>
   );
 }
@@ -119,6 +134,9 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.md,
     marginTop: spacing.md,
     borderRadius: borderRadius.xxl,
+    flexDirection: 'row',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -126,6 +144,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+  },
+  hintTextWrap: {
+    alignItems: 'flex-start',
   },
   hintAreaLandscape: { height: 84, marginTop: spacing.sm },
   hintTitle: {

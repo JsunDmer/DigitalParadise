@@ -6,17 +6,13 @@ import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing }
 import Header from '@/components/layout/Header';
 import StageSelector from '@/components/game/StageSelector';
 import TextChoiceCard from '@/components/game/TextChoiceCard';
-import Mascot from '@/components/game/Mascot';
-import StarBurst from '@/components/animations/StarBurst';
+import MascotBar from '@/components/game/MascotBar';
+import JuiceBurst from '@/components/animations/JuiceBurst';
 import { useJuice, useSound, useSpeech } from '@/hooks';
 import { HANZI_PICTURABLE_TIERS, HANZI_STAGE_NAMES, shuffleHanzi, type HanziItem } from '@/data/hanzi';
 import { UNLOCK_CORRECT_TARGET, useHanziProgressStore } from '@/stores/useHanziProgressStore';
 
 const OPTION_GAP = elementSpacing.normal;
-
-const MIMI_IDLE = require('../../assets/game-art/radical/cat.png');
-const MIMI_JOY = require('../../assets/game-art/radical/cat-joy.png');
-const MIMI_SAD = require('../../assets/game-art/radical/cat-sad.png');
 
 interface PictureQuestion {
   stage: number;
@@ -124,20 +120,15 @@ export default function HanziPictureGame() {
       <Header title="" showBack onBackPress={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.mascotRow}>
-          <Mascot
-            image={MIMI_IDLE}
-            joyImage={MIMI_JOY}
-            sadImage={MIMI_SAD}
-            mood={mood}
-            size={76}
-            borderColor={colors.game.hanziPicture}
-          />
-          <View style={styles.mascotBubble}>
-            <Text style={styles.mascotName}>咪咪</Text>
-            <Text style={styles.mascotLine}>看看图，这是什么字？</Text>
-          </View>
-        </View>
+        <MascotBar
+          animal="cat"
+          name="咪咪"
+          line="看看图，这是什么字？"
+          mood={mood}
+          combo={combo}
+          color={colors.game.hanziPicture}
+          size={72}
+        />
 
         <StageSelector
           unlockedStage={unlockedStage}
@@ -167,8 +158,6 @@ export default function HanziPictureGame() {
           ))}
         </View>
 
-        {combo >= 2 && <Text style={styles.comboText}>🔥 连对 {combo} 题！</Text>}
-
         <Text style={styles.scoreText}>答对: {progress} 题</Text>
         {activeStage === unlockedStage && unlockedStage < HANZI_STAGE_NAMES.length && (
           <Text style={styles.stageTip}>
@@ -176,11 +165,7 @@ export default function HanziPictureGame() {
           </Text>
         )}
       </ScrollView>
-      {burstKey > 0 && (
-        <View pointerEvents="none" style={styles.burstLayer}>
-          <StarBurst key={burstKey} count={12} starSize={42} duration={900} color={colors.game.hanziPicture} />
-        </View>
-      )}
+      <JuiceBurst burstKey={burstKey} color={colors.game.hanziPicture} />
     </SafeAreaView>
   );
 }
@@ -194,48 +179,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     padding: elementSpacing.normal,
     justifyContent: 'center',
-  },
-  mascotRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  mascotBubble: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.xl,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  mascotName: {
-    fontSize: fontSizes.caption,
-    fontWeight: fontWeights.bold,
-    color: colors.game.hanziPicture,
-    marginBottom: 2,
-  },
-  mascotLine: {
-    fontSize: fontSizes.body.medium,
-    fontWeight: fontWeights.bold,
-    color: colors.text.primary,
-  },
-  burstLayer: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 10,
-  },
-  comboText: {
-    fontSize: fontSizes.body.medium,
-    fontWeight: fontWeights.bold,
-    color: colors.game.hanziPicture,
-    textAlign: 'center',
-    marginTop: spacing.md,
   },
   pictureCard: {
     alignSelf: 'center',

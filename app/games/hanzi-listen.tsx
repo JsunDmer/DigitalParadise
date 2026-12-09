@@ -13,7 +13,9 @@ import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
 import StageSelector from '@/components/game/StageSelector';
-import { useSound, useSpeech } from '@/hooks';
+import MascotBar from '@/components/game/MascotBar';
+import JuiceBurst from '@/components/animations/JuiceBurst';
+import { useJuice, useSound, useSpeech } from '@/hooks';
 import { HANZI_STAGE_NAMES, HANZI_TIERS, shuffleHanzi, type HanziItem } from '@/data/hanzi';
 import { UNLOCK_CORRECT_TARGET, useHanziProgressStore } from '@/stores/useHanziProgressStore';
 
@@ -39,8 +41,9 @@ const createQuestion = (level: number, stage: number): HanziQuestion => {
 export default function HanziListenGame() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { playClick, playSuccess, playError } = useSound();
+  const { playClick } = useSound();
   const { speakText, soundEnabled } = useSpeech();
+  const { combo, burstKey, mood, celebrate, oops } = useJuice();
   const { activeStage, unlockedStage, stageCorrects, setActiveStage, recordCorrect } =
     useHanziProgressStore();
 
@@ -102,7 +105,7 @@ export default function HanziListenGame() {
 
     if (item.char === target.char) {
       setCorrectPick(item.char);
-      playSuccess();
+      celebrate();
       let advanced = false;
       const advance = () => {
         if (advanced) return;
@@ -135,7 +138,7 @@ export default function HanziListenGame() {
       nextTimer.current = setTimeout(advance, soundEnabled ? 4000 : 1500);
     } else {
       setWrongPick(item.char);
-      playError();
+      oops();
       speakText(`再听一听，找出「${target.char}」字！`, 'zh-CN', { rate: 0.8 });
       wrongTimer.current = setTimeout(() => setWrongPick(null), 1800);
     }
@@ -190,7 +193,14 @@ export default function HanziListenGame() {
       <Header title="" showBack onBackPress={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.questionText}>听一听，点出我说的字</Text>
+        <MascotBar
+          animal="cat"
+          name="咪咪"
+          line="听一听，点出我说的字"
+          mood={mood}
+          combo={combo}
+          color={colors.game.hanziListen}
+        />
 
         <StageSelector
           unlockedStage={unlockedStage}
@@ -225,6 +235,7 @@ export default function HanziListenGame() {
           </Text>
         )}
       </ScrollView>
+      <JuiceBurst burstKey={burstKey} color={colors.game.hanziListen} />
     </SafeAreaView>
   );
 }

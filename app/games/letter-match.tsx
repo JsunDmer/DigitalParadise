@@ -5,7 +5,9 @@ import { useRouter } from 'expo-router';
 import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing } from '@/theme';
 import Header from '@/components/layout/Header';
 import TextChoiceCard from '@/components/game/TextChoiceCard';
-import { useSound, useSpeech } from '@/hooks';
+import MascotBar from '@/components/game/MascotBar';
+import JuiceBurst from '@/components/animations/JuiceBurst';
+import { useJuice, useSound, useSpeech } from '@/hooks';
 import { CONFUSABLE_GROUPS, SAFE_LETTERS, shuffle } from '@/data/letters';
 
 const CARD_GAP = spacing.sm;
@@ -60,8 +62,9 @@ const createRound = (level: number): BoardCard[] => {
 export default function LetterMatchGame() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { playClick, playSuccess, playError } = useSound();
+  const { playClick } = useSound();
   const { speakText } = useSpeech();
+  const { combo, burstKey, mood, celebrate, oops } = useJuice();
 
   const [level, setLevel] = useState(1);
   const [progress, setProgress] = useState(0);
@@ -113,7 +116,7 @@ export default function LetterMatchGame() {
       const nextMatched = new Set(matchedLetters).add(card.letter);
       setMatchedLetters(nextMatched);
       setSelectedKey(null);
-      playSuccess();
+      celebrate();
       speakText('配对成功！');
 
       if (nextMatched.size === pairCount) {
@@ -131,7 +134,7 @@ export default function LetterMatchGame() {
       }
     } else {
       setWrongKeys([selectedKey, card.key]);
-      playError();
+      oops();
       speakText('再试一次哦');
       wrongTimer.current = setTimeout(() => {
         setWrongKeys(null);
@@ -180,13 +183,21 @@ export default function LetterMatchGame() {
       <Header title="" showBack onBackPress={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.questionText}>把大写字母和小写字母配成对吧！</Text>
+        <MascotBar
+          animal="fox"
+          name="狐小满"
+          line="把大写字母和小写字母配成对吧！"
+          mood={mood}
+          combo={combo}
+          color={colors.game.letterMatch}
+        />
         <Text style={styles.levelText}>剩余: {pairCount - matchedLetters.size} 对</Text>
 
         <View style={styles.board}>{renderRows()}</View>
 
         <Text style={styles.scoreText}>完成: {progress} 局</Text>
       </ScrollView>
+      <JuiceBurst burstKey={burstKey} color={colors.game.letterMatch} />
     </SafeAreaView>
   );
 }

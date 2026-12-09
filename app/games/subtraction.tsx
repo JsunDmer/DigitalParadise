@@ -6,12 +6,14 @@ import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing }
 import Header from '@/components/layout/Header';
 import OptionCard from '@/components/game/OptionCard';
 import StageSelector from '@/components/game/StageSelector';
+import MascotBar from '@/components/game/MascotBar';
+import JuiceBurst from '@/components/animations/JuiceBurst';
 import {
   MATH_STAGE_COUNT,
   MATH_UNLOCK_CORRECT_TARGET,
   useMathStageProgress,
 } from '@/stores';
-import { useSound, useSpeech } from '@/hooks';
+import { useJuice, useSound, useSpeech } from '@/hooks';
 
 const OPTION_GAP = elementSpacing.normal;
 const GAME_ITEMS = ['🍎', '🍊', '🍋', '🍇', '🍓', '🍪', '🎈', '🧸'];
@@ -73,8 +75,9 @@ const createQuestion = (stage: number): SubtractionQuestion => {
 export default function SubtractionGame() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { playClick, playSuccess, playError } = useSound();
+  const { playClick } = useSound();
   const { speakText } = useSpeech();
+  const { combo, burstKey, mood, celebrate, oops } = useJuice();
   const { activeStage, unlockedStage, stageCorrects, setActiveStage, recordCorrect } =
     useMathStageProgress('subtraction');
 
@@ -170,9 +173,9 @@ export default function SubtractionGame() {
     const correct = number === correctAnswer;
     setIsCorrect(correct);
     if (correct) {
-      playSuccess();
+      celebrate();
     } else {
-      playError();
+      oops();
     }
   };
 
@@ -231,6 +234,16 @@ export default function SubtractionGame() {
           stages={SUBTRACTION_STAGE_NAMES}
         />
 
+        <MascotBar
+          animal="bear"
+          name="熊大力"
+          line="还剩几个呢？算一算！"
+          mood={mood}
+          combo={combo}
+          color={colors.game.subtraction}
+          style={{ marginHorizontal: elementSpacing.normal }}
+        />
+
         <View style={styles.storyCard}>
           <Text style={styles.storyText}>小明有 {num1} 个{itemIcon}，吃掉了 {num2} 个</Text>
           <Text style={styles.storyQuestion}>还剩几个呢？</Text>
@@ -253,6 +266,7 @@ export default function SubtractionGame() {
           </Text>
         )}
       </ScrollView>
+      <JuiceBurst burstKey={burstKey} color={colors.game.subtraction} />
     </SafeAreaView>
   );
 }
