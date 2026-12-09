@@ -6,3 +6,5 @@ export { useSound } from './useSound';
 export type { SoundType } from './useSound';
 export { useSpeech } from './useSpeech';
 export type { SpeakOptions, SpeechLanguage } from './useSpeech';
+export { useJuice } from './useJuice';
+export type { JuiceMood } from './useJuice';

@@ -6,11 +6,17 @@ import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing }
 import Header from '@/components/layout/Header';
 import StageSelector from '@/components/game/StageSelector';
 import TextChoiceCard from '@/components/game/TextChoiceCard';
-import { useSound, useSpeech } from '@/hooks';
+import Mascot from '@/components/game/Mascot';
+import StarBurst from '@/components/animations/StarBurst';
+import { useJuice, useSound, useSpeech } from '@/hooks';
 import { HANZI_PICTURABLE_TIERS, HANZI_STAGE_NAMES, shuffleHanzi, type HanziItem } from '@/data/hanzi';
 import { UNLOCK_CORRECT_TARGET, useHanziProgressStore } from '@/stores/useHanziProgressStore';
 
 const OPTION_GAP = elementSpacing.normal;
+
+const MIMI_IDLE = require('../../assets/game-art/radical/cat.png');
+const MIMI_JOY = require('../../assets/game-art/radical/cat-joy.png');
+const MIMI_SAD = require('../../assets/game-art/radical/cat-sad.png');
 
 interface PictureQuestion {
   stage: number;
@@ -29,8 +35,9 @@ const createQuestion = (level: number, stage: number): PictureQuestion => {
 export default function HanziPictureGame() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { playClick, playSuccess, playError } = useSound();
+  const { playClick } = useSound();
   const { speakText } = useSpeech();
+  const { combo, burstKey, mood, celebrate, oops } = useJuice();
   const { activeStage, unlockedStage, stageCorrects, setActiveStage, recordCorrect } =
     useHanziProgressStore();
 
@@ -79,7 +86,7 @@ export default function HanziPictureGame() {
 
     if (item.char === question.target.char) {
       setLocked(true);
-      playSuccess();
+      celebrate();
       speakText(`答对啦！这是「${question.target.char}」字！`);
       nextTimer.current = setTimeout(() => {
         const newProgress = progress + 1;
@@ -102,7 +109,7 @@ export default function HanziPictureGame() {
         }
       }, 1600);
     } else {
-      playError();
+      oops();
       speakText('再想一想哦');
       wrongTimer.current = setTimeout(() => setSelected(null), 700);
     }
@@ -117,7 +124,20 @@ export default function HanziPictureGame() {
       <Header title="" showBack onBackPress={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.questionText}>看看图，这是什么字？</Text>
+        <View style={styles.mascotRow}>
+          <Mascot
+            image={MIMI_IDLE}
+            joyImage={MIMI_JOY}
+            sadImage={MIMI_SAD}
+            mood={mood}
+            size={76}
+            borderColor={colors.game.hanziPicture}
+          />
+          <View style={styles.mascotBubble}>
+            <Text style={styles.mascotName}>咪咪</Text>
+            <Text style={styles.mascotLine}>看看图，这是什么字？</Text>
+          </View>
+        </View>
 
         <StageSelector
           unlockedStage={unlockedStage}
@@ -147,6 +167,8 @@ export default function HanziPictureGame() {
           ))}
         </View>
 
+        {combo >= 2 && <Text style={styles.comboText}>🔥 连对 {combo} 题！</Text>}
+
         <Text style={styles.scoreText}>答对: {progress} 题</Text>
         {activeStage === unlockedStage && unlockedStage < HANZI_STAGE_NAMES.length && (
           <Text style={styles.stageTip}>
@@ -154,6 +176,11 @@ export default function HanziPictureGame() {
           </Text>
         )}
       </ScrollView>
+      {burstKey > 0 && (
+        <View pointerEvents="none" style={styles.burstLayer}>
+          <StarBurst key={burstKey} count={12} starSize={42} duration={900} color={colors.game.hanziPicture} />
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -168,12 +195,47 @@ const styles = StyleSheet.create({
     padding: elementSpacing.normal,
     justifyContent: 'center',
   },
-  questionText: {
-    fontSize: fontSizes.title.small,
+  mascotRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  mascotBubble: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.xl,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  mascotName: {
+    fontSize: fontSizes.caption,
+    fontWeight: fontWeights.bold,
+    color: colors.game.hanziPicture,
+    marginBottom: 2,
+  },
+  mascotLine: {
+    fontSize: fontSizes.body.medium,
     fontWeight: fontWeights.bold,
     color: colors.text.primary,
+  },
+  burstLayer: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
+  comboText: {
+    fontSize: fontSizes.body.medium,
+    fontWeight: fontWeights.bold,
+    color: colors.game.hanziPicture,
     textAlign: 'center',
-    marginBottom: spacing.lg,
+    marginTop: spacing.md,
   },
   pictureCard: {
     alignSelf: 'center',

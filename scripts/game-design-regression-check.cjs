@@ -55,6 +55,10 @@ function run() {
     () =>
       assertIncludes('app/games/hanzi-picture.tsx', 'useSpeech', '看图选字玩法必须接入语音辅助'),
     () =>
+      assertIncludes('app/games/hanzi-picture.tsx', 'useJuice', '看图选字玩法必须接入连击手感反馈'),
+    () =>
+      assertIncludes('app/games/hanzi-picture.tsx', 'Mascot', '看图选字玩法必须接入角色陪伴'),
+    () =>
       assertIncludes('app/games/hanzi-listen.tsx', 'useSpeech', '听音选字玩法必须接入语音辅助'),
     () =>
       assertIncludes('app/games/letter-sequence.tsx', 'useSpeech', '字母接龙玩法必须接入语音辅助'),
