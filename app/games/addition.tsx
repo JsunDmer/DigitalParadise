@@ -6,7 +6,7 @@ import { colors, fontSizes, fontWeights, borderRadius, elementSpacing, spacing }
 import Header from '@/components/layout/Header';
 import OptionCard from '@/components/game/OptionCard';
 import StageSelector from '@/components/game/StageSelector';
-import MascotBar from '@/components/game/MascotBar';
+import Mascot, { MASCOT_IMAGES } from '@/components/game/Mascot';
 import JuiceBurst from '@/components/animations/JuiceBurst';
 import {
   ADDITION_STAGE_NAMES,
@@ -151,19 +151,22 @@ export default function AdditionGame() {
           stages={ADDITION_STAGE_NAMES}
         />
 
-        <MascotBar
-          animal="bear"
-          name="熊大力"
-          line="算一算，一共有多少个？"
-          mood={mood}
-          combo={combo}
-          color={colors.game.addition}
-          style={{ marginHorizontal: elementSpacing.normal, marginTop: elementSpacing.tight }}
-        />
-
         <View style={styles.storyCard}>
-          <Text style={styles.storyText}>小明有 {num1} 个{itemIcon1}，又得到了 {num2} 个{itemIcon1}</Text>
-          <Text style={styles.storyQuestion}>一共有多少个呢？</Text>
+          <Mascot
+            image={MASCOT_IMAGES.bear.idle}
+            joyImage={MASCOT_IMAGES.bear.joy}
+            sadImage={MASCOT_IMAGES.bear.sad}
+            mood={mood}
+            size={46}
+            borderColor={colors.surface}
+          />
+          <View style={styles.storyTextWrap}>
+            <Text style={styles.storyText}>小明有 {num1} 个{itemIcon1}，又得到了 {num2} 个{itemIcon1}</Text>
+            <View style={styles.storyQRow}>
+              <Text style={styles.storyQuestion}>一共有多少个呢？</Text>
+              {combo >= 2 && <Text style={styles.comboText}>🔥 连对 {combo}</Text>}
+            </View>
+          </View>
         </View>
 
         <View style={styles.groupsContainer}>
@@ -206,17 +209,28 @@ const styles = StyleSheet.create({
     backgroundColor: colors.game.addition,
     marginHorizontal: elementSpacing.normal,
     marginTop: elementSpacing.tight,
-    padding: elementSpacing.normal,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.md,
     borderRadius: borderRadius.xl,
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.sm,
     shadowColor: colors.game.addition,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 12,
     elevation: 5,
   },
-  storyText: { fontSize: fontSizes.caption, color: colors.surface, textAlign: 'center', lineHeight: 24, marginBottom: elementSpacing.tight / 2 },
+  storyTextWrap: { flex: 1 },
+  storyText: { fontSize: fontSizes.caption, color: colors.surface, lineHeight: 20, marginBottom: 2 },
+  storyQRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
   storyQuestion: { fontSize: fontSizes.body.small, fontWeight: fontWeights.bold, color: colors.surface },
+  comboText: { fontSize: fontSizes.caption, fontWeight: fontWeights.bold, color: colors.surface },
   groupsContainer: {
     flexDirection: 'row',
     alignItems: 'center',

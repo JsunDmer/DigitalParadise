@@ -1,34 +1,9 @@
-import { StyleSheet, Text, View, type ImageSourcePropType, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { borderRadius, colors, fontSizes, fontWeights, spacing } from '@/theme';
-import Mascot, { type MascotMood } from './Mascot';
+import Mascot, { MASCOT_IMAGES, type MascotAnimal, type MascotMood } from './Mascot';
 
-export type MascotAnimal = 'cat' | 'bear' | 'fox' | 'rabbit';
-
-export const MASCOT_IMAGES: Record<
-  MascotAnimal,
-  { idle: ImageSourcePropType; joy: ImageSourcePropType; sad: ImageSourcePropType }
-> = {
-  cat: {
-    idle: require('../../../assets/game-art/radical/cat.png'),
-    joy: require('../../../assets/game-art/radical/cat-joy.png'),
-    sad: require('../../../assets/game-art/radical/cat-sad.png'),
-  },
-  bear: {
-    idle: require('../../../assets/game-art/radical/bear.png'),
-    joy: require('../../../assets/game-art/radical/bear-joy.png'),
-    sad: require('../../../assets/game-art/radical/bear-sad.png'),
-  },
-  fox: {
-    idle: require('../../../assets/game-art/radical/fox.png'),
-    joy: require('../../../assets/game-art/radical/fox-joy.png'),
-    sad: require('../../../assets/game-art/radical/fox-sad.png'),
-  },
-  rabbit: {
-    idle: require('../../../assets/game-art/radical/rabbit.png'),
-    joy: require('../../../assets/game-art/radical/rabbit-joy.png'),
-    sad: require('../../../assets/game-art/radical/rabbit-sad.png'),
-  },
-};
+export { MASCOT_IMAGES };
+export type { MascotAnimal };
 
 interface MascotBarProps {
   animal: MascotAnimal;
