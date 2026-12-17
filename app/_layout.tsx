@@ -78,6 +78,7 @@ export default function RootLayout() {
   return (
     <Stack>
       <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="island-demo" options={{ headerShown: false }} />
       <Stack.Screen name="settings" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="matching-game" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="games/counting" options={{ headerShown: false }} />

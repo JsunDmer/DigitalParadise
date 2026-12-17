@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { recordIslandSuccess } from '@/services/islandVisit';
 import * as Haptics from 'expo-haptics';
 import { useSound } from './useSound';
 
@@ -10,6 +12,7 @@ export type JuiceMood = 'idle' | 'joy' | 'sad';
  */
 export function useJuice() {
   const { playSuccess, playError } = useSound();
+  const { islandVisit } = useLocalSearchParams<{ islandVisit?: string }>();
   const [combo, setCombo] = useState(0);
   const [bestCombo, setBestCombo] = useState(0);
   const [burstKey, setBurstKey] = useState(0);
@@ -31,6 +34,7 @@ export function useJuice() {
   }, []);
 
   const celebrate = useCallback(() => {
+    if (islandVisit) recordIslandSuccess(islandVisit);
     playSuccess();
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     comboRef.current += 1;
@@ -38,7 +42,7 @@ export function useJuice() {
     setBestCombo((best) => Math.max(best, comboRef.current));
     setBurstKey((key) => key + 1);
     showMood('joy', 1400);
-  }, [playSuccess, showMood]);
+  }, [islandVisit, playSuccess, showMood]);
 
   const oops = useCallback(() => {
     playError();

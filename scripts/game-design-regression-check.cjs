@@ -77,7 +77,7 @@ function run() {
     () =>
       assertIncludes('app/games/hanzi-radical.tsx', 'StageSelector', '偏旁拼字必须支持选择学习阶段'),
     () =>
-      assertIncludes('app/index.tsx', '/games/hanzi-radical', '首页必须提供偏旁拼字入口'),
+      assertIncludes('src/data/gameSections.ts', '/games/hanzi-radical', '首页必须提供偏旁拼字入口'),
     ...[
       'counting',
       'compare',
@@ -131,39 +131,43 @@ function run() {
     () =>
       assertIncludes('app/settings.tsx', 'resetProgress', '设置页必须提供识字学习进度重置入口'),
     () =>
-      assertIncludes('app/index.tsx', '/games/pattern', '首页必须提供找规律入口'),
+      assertIncludes('src/data/gameSections.ts', '/games/pattern', '首页必须提供找规律入口'),
     () =>
-      assertIncludes('app/index.tsx', '/games/flash-count', '首页必须提供快速认数入口'),
+      assertIncludes('src/data/gameSections.ts', '/games/flash-count', '首页必须提供快速认数入口'),
     () =>
-      assertIncludes('app/index.tsx', '/games/subtraction', '首页必须提供减法入口'),
+      assertIncludes('src/data/gameSections.ts', '/games/subtraction', '首页必须提供减法入口'),
     () =>
-      assertIncludes('app/index.tsx', '/games/listen-find', '首页必须提供听音找数入口'),
+      assertIncludes('src/data/gameSections.ts', '/games/listen-find', '首页必须提供听音找数入口'),
     () =>
-      assertIncludes('app/index.tsx', '/games/letter-match', '首页必须提供大小写配对入口'),
+      assertIncludes('src/data/gameSections.ts', '/games/letter-match', '首页必须提供大小写配对入口'),
     () =>
-      assertIncludes('app/index.tsx', '/games/letter-find', '首页必须提供听音找字母入口'),
+      assertIncludes('src/data/gameSections.ts', '/games/letter-find', '首页必须提供听音找字母入口'),
     () =>
-      assertIncludes('app/index.tsx', '/games/hanzi-picture', '首页必须提供看图选字入口'),
+      assertIncludes('src/data/gameSections.ts', '/games/hanzi-picture', '首页必须提供看图选字入口'),
     () =>
-      assertIncludes('app/index.tsx', '/games/hanzi-listen', '首页必须提供听音选字入口'),
+      assertIncludes('src/data/gameSections.ts', '/games/hanzi-listen', '首页必须提供听音选字入口'),
     () =>
-      assertIncludes('app/index.tsx', '/games/letter-sequence', '首页必须提供字母接龙入口'),
+      assertIncludes('src/data/gameSections.ts', '/games/letter-sequence', '首页必须提供字母接龙入口'),
     () =>
-      assertIncludes('app/index.tsx', '/games/letter-phonics', '首页必须提供首字母单词入口'),
+      assertIncludes('src/data/gameSections.ts', '/games/letter-phonics', '首页必须提供首字母单词入口'),
     () =>
-      assertIncludes('app/index.tsx', '/games/word-spell', '首页必须提供单词拼拼入口'),
+      assertIncludes('src/data/gameSections.ts', '/games/word-spell', '首页必须提供单词拼拼入口'),
     () =>
-      assertIncludes('app/index.tsx', '/games/hanzi-difference', '首页必须提供火眼金睛入口'),
+      assertIncludes('src/data/gameSections.ts', '/games/hanzi-difference', '首页必须提供火眼金睛入口'),
     () =>
-      assertIncludes('app/index.tsx', '/games/hanzi-word', '首页必须提供词语拼拼入口'),
+      assertIncludes('src/data/gameSections.ts', '/games/hanzi-word', '首页必须提供词语拼拼入口'),
     () =>
-      assertIncludes('app/index.tsx', 'GAME_SECTIONS', '首页必须按科目分区展示游戏'),
+      assertIncludes('app/index.tsx', '@/data/gameSections', '首页必须使用共享游戏目录'),
+    () =>
+      assertIncludes('app/island-demo.tsx', '@/data/gameSections', '小岛必须使用共享游戏目录'),
+    () =>
+      assertIncludes('app/index.tsx', 'GAME_SECTIONS.find', '首页必须按科目分区展示游戏'),
     () =>
       assertIncludes('app/index.tsx', 'tabBar', '首页必须提供底部科目切换栏'),
     () =>
-      assertIncludes('app/index.tsx', '字母冒险', '首页必须按科目分区展示字母游戏'),
+      assertIncludes('src/data/gameSections.ts', '字母冒险', '首页必须按科目分区展示字母游戏'),
     () =>
-      assertIncludes('app/index.tsx', '识字乐园', '首页必须按科目分区展示识字游戏'),
+      assertIncludes('src/data/gameSections.ts', '识字乐园', '首页必须按科目分区展示识字游戏'),
     () =>
       assertIncludes(
         'src/stores/useMathProgressStore.ts',

@@ -1,0 +1,10 @@
+{
+  "name": "rainbow-island-demo",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node --test *.test.js" },
+  "devDependencies": {
+    "three": "0.187.0",
+    "esbuild": "0.25.12"
+  }
+}

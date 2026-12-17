@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>彩虹小岛 · 和伙伴一起玩</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{margin:0;overflow:hidden;background:#63d6f4;color:#254b63;font:800 clamp(17px,2.2vw,24px)/1.2 "Yuanti SC","PingFang SC","Microsoft YaHei",sans-serif;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;display:inline-flex;justify-content:center;align-items:center;padding:0;background:transparent}
+button:focus-visible{outline:4px solid #f07626;outline-offset:3px}
+button:active{scale:.94}
+button svg{width:100%;height:100%;display:block;overflow:visible}
+[hidden]{display:none!important}
+#world,#sky,#targets{position:fixed;inset:0;width:100%;height:100%}
+#sky{height:23.2%;background:linear-gradient(#48c8fc,#8de3ff 57%,#e4ffff);overflow:hidden}
+#sky>svg{width:100%;height:100%;display:block}
+#targets{pointer-events:none}
+.fruit{position:absolute;pointer-events:auto;min-width:48px;min-height:48px;transform:translate(-50%,-50%);border-radius:50%}
+.fruit:focus-visible{outline:4px dashed #fff9bc}
+#top{position:fixed;inset:calc(env(safe-area-inset-top) + clamp(12px,2.5vw,28px)) clamp(14px,3vw,42px) auto;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+#brand{display:flex;align-items:center;gap:6px;color:#107eaa;font-size:clamp(23px,3.2vw,40px);letter-spacing:.04em;-webkit-text-stroke:6px #fff;paint-order:stroke fill;filter:drop-shadow(0 3px 0 #188fc58f);white-space:nowrap;text-shadow:1px 0 0 currentColor}
+#brand svg{width:1.65em;height:1.25em}
+.panel{background:linear-gradient(#fffffb,#fff6da);border:3px solid #fff;box-shadow:0 4px 0 #cfecf4,0 7px 0 #17699530,0 10px 18px #1e839833;border-radius:40px}
+#controls{display:flex;gap:12px;align-items:center;pointer-events:auto}
+#sound,#back,#stars{height:clamp(46px,5.4vw,58px);min-width:clamp(46px,5.4vw,58px);padding:9px}
+#stars{gap:7px;padding:6px 16px 6px 9px;color:#824318;font-family:"Avenir Next",sans-serif}
+#stars svg{width:1.45em;height:1.45em;filter:drop-shadow(0 2px 0 #ee8613)}
+#left{display:flex;align-items:center;gap:15px}
+#back{pointer-events:auto}
+#sound path,#back path{stroke:#16859c;fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+#sound.muted .wave,#sound:not(.muted) .mute{display:none}
+#task{position:fixed;left:50%;bottom:max(calc(env(safe-area-inset-bottom) + 15px),4.2vh);transform:translateX(-50%);height:clamp(62px,9vh,82px);padding:5px clamp(14px,2.2vw,30px) 5px 10px;display:flex;align-items:center;gap:clamp(8px,1.5vw,17px);border-radius:50px;white-space:nowrap;max-width:95vw}
+#hint{gap:12px;flex:1;min-height:44px;letter-spacing:.04em;color:#764529}
+#hint svg{width:clamp(41px,6.7vh,62px);height:clamp(41px,6.7vh,62px)}
+#slots{display:flex;gap:6px;padding-left:clamp(9px,1.6vw,22px);border-left:2px dashed #e9cf98}
+.slot{height:clamp(25px,3.6vw,38px);width:clamp(25px,3.6vw,38px);filter:grayscale(1) sepia(.55);opacity:.21}
+.slot.filled{filter:none;opacity:1;animation:bump .36s ease-out}
+#message{position:fixed;left:50%;transform:translate(-50%);bottom:calc(14vh + 34px);max-width:94vw;text-align:center;padding:12px 20px;color:#5d482b;pointer-events:none;animation:fade .22s ease-in-out}
+#boot{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#c6f3ff;padding:22px}
+#hand{position:absolute;width:clamp(37px,5vw,62px);height:auto;pointer-events:none;filter:drop-shadow(0 3px 1px #63340d4d);animation:tap 1.75s ease-in-out infinite}
+#pop{position:fixed;color:#ffcf27;font:1000 clamp(56px,10vh,104px)/1 "Avenir Next",sans-serif;pointer-events:none;paint-order:stroke fill;-webkit-text-stroke:9px white;filter:drop-shadow(0 5px 0 #c96a19);transform:translate(-50%,-75%)}
+@keyframes tap{0%,50%,100%{transform:translate(-12%,-4%) rotate(-16deg)}25%{transform:translate(-29%,-26%) rotate(-23deg) scale(.88)}}
+@keyframes bump{50%{transform:scale(1.28)}}
+@keyframes fade{from{opacity:0}}
+@media(max-width:540px){#brand{font-size:21px;gap:2px;-webkit-text-stroke-width:4px}#controls,#left{gap:7px}#stars{padding:6px 10px;gap:3px}#hint{gap:5px;letter-spacing:0}#task{gap:8px;bottom:max(calc(env(safe-area-inset-bottom) + 15px),6vh)}#slots{gap:2px}}
+@media(max-width:365px){#brand svg{display:none}#hint{font-size:16px}#hint svg{width:36px}}
+@media(max-height:500px){#top{top:9px;left:12px;right:12px}#task{height:51px;bottom:12px;font-size:17px}#brand{font-size:23px}#stars,#sound,#back{height:44px;min-width:44px}#message{font-size:16px;bottom:74px}#hint svg{height:38px;width:38px}.slot{height:26px;width:26px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/* The badges sit just below the feet of the three characters. */
+#hand{z-index:1;width:clamp(25px,3.6vw,48px)}
+#boot{z-index:5}
+#controls{margin-left:auto}
+#home{width:clamp(46px,5.4vw,58px);height:clamp(46px,5.4vw,58px);padding:6px;position:relative}
+#home.ready:after{content:'';position:absolute;top:-1px;right:0;width:11px;height:11px;border-radius:100%;background:#ff5253;border:2px solid white}
+#mapLabels{position:fixed;inset:0;pointer-events:none}
+.pin{transform:translateX(-50%);pointer-events:auto;position:absolute;height:46px;padding:0 4px;white-space:nowrap;letter-spacing:.03em}
+.pin span{display:flex;align-items:center;justify-content:center;gap:6px;color:white;border:2px solid white;padding:4px 13px 5px;border-radius:32px;box-shadow:0 3px 0 var(--deep),0 4px 9px #6745144a;background:var(--color);font-size:clamp(15px,1.45vw,21px);text-shadow:0 1px 1px var(--deep)}
+.pin.current span{outline:3px solid #fff3ae;outline-offset:2px}
+.pin.stamped span:after,.sticker.stamped:after,.prop[aria-pressed=true]:after{position:absolute;right:-6px;top:-3px;content:'✓';background:#10b98f;box-shadow:0 2px 0 #067e64;color:white;border:2px solid white;font:900 15px/21px sans-serif;width:21px;height:21px;border-radius:50%}
+[data-kind="ducks"]{--color:#029c96;--deep:#046766}
+[data-kind="boat"]{--color:#9460df;--deep:#6134b0}
+[data-kind="math"]{--color:#ef7922;--deep:#ba4f11}
+[data-kind="hanzi"]{--color:#ed5984;--deep:#c53664}
+[data-kind="letters"]{--color:#338bee;--deep:#1c62b9}
+.pin:hover span,.prop:hover,.sticker:hover,.answer:hover{filter:brightness(1.06)}
+#leave,#more{position:fixed;top:calc(env(safe-area-inset-top) + clamp(12px,2.5vw,28px));height:clamp(46px,5.4vw,58px);font-size:clamp(16px,1.7vw,22px);padding:0 16px;gap:6px}
+#leave{left:clamp(14px,3vw,42px)}
+#leave svg{width:26px}
+#more{left:50%;transform:translateX(-50%);background:#078b7b;color:#fff}
+#quiz,#album,#studio{color:#694224;position:fixed;text-align:center;animation:fade .2s}
+#quiz,#album{padding:clamp(16px,2.1vw,28px);border-radius:32px}
+#quiz{width:clamp(280px,34vw,420px);top:54%;left:72%;transform:translate(-50%,-50%);background:#fff8e9;box-shadow:0 6px 0 #ffdb9e,0 18px 45px #0b4e654a}
+#question{width:100%;flex-direction:column;gap:9px;line-height:1.25;font-size:clamp(19px,1.8vw,25px)}
+#question:active{scale:.99}
+#question>span:first-child{display:flex;align-items:center;gap:9px}
+#question svg{width:1em;height:1em}
+#clue{display:flex;align-items:center;justify-content:center;overflow:hidden;background:white;box-shadow:inset 0 3px 0 #fdeacc;border-radius:25px;width:100%;height:clamp(92px,19vh,171px);font:bold clamp(68px,14vh,125px)/1 'Avenir Next',sans-serif;color:#186dba}
+#clue svg{width:90%;height:88%;max-height:100%;min-height:0;overflow:hidden}
+#options,#choices,#stickers,#dots{display:flex;align-items:center;justify-content:center;gap:16px}
+#dots{gap:7px;margin:10px 0 12px}
+#dots svg{width:27px;height:27px}
+#dots svg:not(.filled){filter:grayscale(.9);opacity:.28}
+.answer{border:3px solid white;flex:1;line-height:1;font-size:clamp(40px,8vh,66px);border-radius:22px;box-shadow:0 5px var(--deep),0 7px 10px #794b2630;background:var(--color);color:white;height:clamp(76px,13vh,108px);font-weight:800}
+.answer.correct{background:#0ab180;box-shadow:0 5px #068264;animation:bump .26s}
+.answer.wrong{background:#bf966d;box-shadow:0 5px #956034}
+.answer.guide{outline:4px dashed #f7b91c;outline-offset:1px}
+#studio{bottom:max(20px,calc(env(safe-area-inset-bottom) + 4vh));left:50%;transform:translateX(-50%);padding:12px 20px 16px;border-radius:30px}
+#studioTitle{margin:0 0 12px;font-size:.89em;min-width:240px}
+#choices,#stickers{gap:12px}
+.prop,.sticker{display:flex;position:relative;flex-direction:column;gap:4px;width:clamp(80px,10vw,118px);min-height:78px;padding:7px 0;font-size:clamp(15px,1.5vw,19px);border:2px solid #f8d39b;background:white;border-radius:19px;box-shadow:0 3px #f4c981;white-space:nowrap}
+.prop svg,.sticker svg{width:100%;height:clamp(43px,7vh,70px)}
+.prop[aria-pressed=true]{background:#dbfff1;border-color:#0cb786;box-shadow:0 3px #098862}
+.prop[aria-disabled=true]{background:#ffefd7}
+.prop[aria-disabled=true] svg,.sticker:not(.stamped) svg{filter:grayscale(.86);opacity:.58}
+#album{top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 6px 0 #ffce86,0 12px 40px #08405640,0 0 0 200vmax #08446258}
+#albumTitle{white-space:nowrap;font-size:1.17em;margin-bottom:16px}
+.sticker{background:white;color:var(--deep);border-color:var(--color);box-shadow:0 3px var(--deep)}
+#albumDetail{font-size:.82em;margin-top:14px}
+#dress{display:flex;align-items:center;gap:7px;padding:10px 19px;min-height:44px;background:#088f7c;color:#fff;border-radius:32px;box-shadow:0 4px #046258;font-size:.88em;margin:16px auto 0}
+#dress svg{width:28px;height:28px}
+#message{width:max-content;font-size:clamp(16px,2vw,23px)}
+body[data-page=decor] #message{bottom:auto;top:17%}
+body[data-page=album] #top{z-index:1}
+#leave,#more{z-index:2}
+#studioTitle{font-size:clamp(15px,1.7vw,21px)}
+body[data-page="album"] #top{pointer-events:none}
+@media(min-aspect-ratio:1/1) and (max-width:710px) and (min-height:501px){
+  #quiz{width:43vw;left:73%;padding:15px}
+  #question{font-size:17px}
+  #options{gap:9px}
+  #stars,#home,#sound{min-width:44px;height:44px}
+  #more{top:70px}
+}
+@media(min-aspect-ratio:1/1) and (max-width:640px){
+  #more{left:45%;font-size:15px;padding:0 8px}
+}
+@media(max-aspect-ratio:1/1){
+  #quiz{top:auto;bottom:max(20px,calc(env(safe-area-inset-bottom) + 5vh));left:50%;transform:translateX(-50%);width:min(92vw,400px);padding:14px 18px 19px}
+  #clue{height:clamp(72px,14vh,126px);font-size:clamp(56px,11vh,94px)}
+  #dots{margin:7px 0}
+  .answer{height:clamp(62px,11vh,96px);font-size:clamp(40px,7vh,60px)}
+  .pin span{padding:4px 10px;font-size:15px}
+  #controls,#left{gap:6px}
+  #home,#sound,#stars,#back,#more,#leave{height:44px;min-width:44px}
+  #more,#leave{padding:0 10px}
+  #more{top:calc(env(safe-area-inset-top) + 69px)}
+  #brand{font-size:19px}
+  #stars{padding:6px 9px;gap:2px;font-size:16px}
+  #top{left:10px;right:10px}
+  #studio,#album{padding:14px}
+  #choices,#stickers{gap:9px}
+  #task{font-size:17px}
+  .pin.stamped span:after{width:16px;height:16px;font-size:12px;line-height:16px;top:1px;right:-4px}
+}
+@media(max-aspect-ratio:1/1) and (max-height:580px){
+  #quiz{bottom:15px;padding:9px 14px 14px}
+  #dots{margin:4px auto}
+  #dots svg{width:19px;height:19px}
+  #clue{height:65px;font-size:52px}
+  .answer{height:53px;font-size:36px}
+}
+@media(max-width:420px){body.mobile-app #brand svg{display:none}}
+@media(max-width:375px){#brand svg{display:none}#brand{font-size:17px}#controls{gap:4px}#stars{padding:4px}#top{left:6px;right:6px}}
+@media(max-width:340px){body.mobile-app #brand{font-size:15px}#stars svg{width:19px}.pin span{font-size:14px;padding:3px 7px}}
+@media(max-height:500px) and (min-aspect-ratio:1/1){
+  #quiz{width:clamp(218px,35vw,330px);transform:translate(-50%,-50%);bottom:auto;left:73%;top:57%;padding:10px 14px 14px}
+  #question{font-size:17px;gap:4px}
+  #clue{height:22vh;font-size:16vh}
+  #options{gap:9px}
+  .answer{font-size:11vh;height:17vh;border-radius:15px}
+  #dots{margin:4px auto 6px}
+  #dots svg{height:19px;width:19px}
+  #home,#leave,#more{height:44px;min-width:44px}
+  #leave,#more{top:9px}
+  #studio{bottom:10px;padding:7px 14px 10px}
+  #studioTitle{margin-bottom:6px}
+  #choices{gap:10px}
+  .prop{flex-direction:row;gap:5px;min-height:46px;width:108px;padding:3px 0}
+  .prop svg{width:32px;height:32px}
+  .pin span{font-size:14px;padding:3px 9px}
+  #album{top:57%;padding:11px 17px}
+  #albumTitle,#albumDetail{margin:7px 0}
+  #dress{margin-top:9px;padding:5px 14px;min-height:40px}
+  .sticker{min-height:65px}
+  .sticker svg{height:35px}
+}
+#message{bottom:max(14px,calc(env(safe-area-inset-bottom) + 4vh));min-height:50px;pointer-events:auto;gap:10px;line-height:1.35}
+#message svg{width:26px;height:26px;flex-shrink:0}
+#stickers,#choices{flex-wrap:wrap}
+@media(min-width:716px){
+  #album,#studio{width:max-content;max-width:96vw}
+  #stickers,#choices{flex-wrap:nowrap}
+}
+@media(max-width:715px){
+  #album,#studio{width:min(94vw,390px);padding:12px}
+  #stickers,#choices{gap:11px}
+  .sticker,.prop{width:29%;font-size:14px;min-height:70px}
+  #albumTitle{margin-bottom:12px}
+  .sticker svg,.prop svg{height:40px}
+}
+@media(max-height:500px) and (min-aspect-ratio:1/1){
+  #album,#studio{width:min(95vw,600px)}
+  .prop,.sticker{width:17%;min-height:56px;flex-direction:column;padding:5px 0;gap:3px;font-size:14px}
+  .prop svg,.sticker svg{height:34px}
+  #message{bottom:12px;min-height:44px;padding:6px 14px}
+}
+@media(max-height:360px) and (min-aspect-ratio:1/1){
+  #album{top:58%;padding:7px}
+  #albumTitle{font-size:17px;margin:0 0 8px}
+  #albumDetail{font-size:14px}
+  #dress{margin-top:6px}
+  .pin span{padding:3px 6px}
+}
+/* 把路线放在海面，果树和伙伴仍可直接点按。 */
+body.rainbow #sky>svg>g:first-child{display:none}
+#prize{position:fixed;top:calc(env(safe-area-inset-top) + clamp(70px,8vw,100px));right:clamp(14px,3vw,42px);display:flex;align-items:center;gap:8px;color:#8f460c;font-size:clamp(15px,1.75vw,22px);padding:5px 16px 6px 10px;min-height:46px;animation:fade .32s}
+#prize svg{width:1.8em;height:1.6em}
+body:not([data-page=math]) #task{padding:6px 10px;gap:10px;height:auto}
+#journey,#journeyDots{display:flex;align-items:center}
+#journey{--diameter:clamp(46px,6.5vh,60px);gap:clamp(12px,1.7vw,23px)}
+#journeyAlbum{flex-direction:column;font:900 clamp(14px,1.7vh,18px)/1 'Avenir Next',sans-serif;color:#8d562d;min-width:54px;min-height:48px;padding-left:5px}
+#journeyAlbum svg{width:46px;height:32px;margin-bottom:1px}
+#journeyDots{position:relative;gap:clamp(8px,1.15vw,15px);padding:4px 0}
+#journeyDots:before{content:'';position:absolute;left:10px;right:10px;border-bottom:4px dotted #ebc78b}
+.journeyDot{position:relative;background:#fffdf6;border-radius:50%;width:var(--diameter);height:var(--diameter);border:2px dashed #eccd9c;padding:6px}
+.journeyDot:not(.stamped,.current) svg{opacity:.67}
+.journeyDot.current{background:#ffed9b;border:3px solid #ffac10;box-shadow:0 3px 0 #dd8010;transform:translateY(-2px)}
+.journeyDot.stamped{background:#d9fff2;border:2px solid #29bb98}
+.journeyDot.stamped:after{content:'✓';position:absolute;bottom:-3px;right:-3px;border:2px solid #fff;color:#fff;background:#059e78;border-radius:50%;width:18px;font:900 14px/18px sans-serif}
+#journeyNext{min-height:var(--diameter);padding:0 16px 0 20px;border-radius:48px;gap:8px;font-size:clamp(18px,2.45vh,24px);background:linear-gradient(#16bea0,#009880);box-shadow:0 4px #037264;color:white;text-shadow:0 2px #037264;transform:translateY(-2px)}
+#journeyNext svg{width:.85em;height:.85em}
+#again{width:clamp(44px,6.5vh,56px);height:clamp(44px,6.5vh,56px);color:#137c9c;padding:9px;border-radius:50%;background:#cfedfa}
+.sticker.current{outline:3px solid #ffb914;outline-offset:3px}
+@media(max-width:760px),(max-height:500px){
+  #journey{--diameter:44px;gap:10px}
+  #journeyDots{gap:5px;padding:0}
+  #journeyAlbum{min-width:44px;padding-left:0;min-height:44px}
+  #journeyAlbum svg{width:38px;height:26px}
+  #journeyNext{padding:0 12px;gap:4px;font-size:16px;box-shadow:0 3px #037264}
+  body:not([data-page=math]) #task{gap:6px;padding:4px 7px}
+}
+@media(max-width:580px),(max-height:500px) and (orientation:landscape){
+  #journeyDots{display:none}
+  #journey{gap:12px}
+}
+@media(max-width:580px) and (orientation:portrait) and (min-height:620px){
+  #journeyDots{display:flex;position:absolute;bottom:calc(100% + 16px);left:50%;transform:translateX(-50%);gap:10px}
+  .journeyDot{box-shadow:0 3px 0 #19698465}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff783"/><stop offset="1" stop-color="#ffb203"/></linearGradient>
+<linearGradient id="red" x2=".35" y2="1"><stop stop-color="#ff7951"/><stop offset=".6" stop-color="#fa3638"/><stop offset="1" stop-color="#cf2031"/></linearGradient>
+<symbol id="abc" viewBox="0 0 60 60">
+<path d="M6 46L19 12Q21 7 23 12L36 46M11 34H31" stroke="#2e83ef" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M53 29V46M53 38A9 10 0 1 1 53 37" stroke="#ea5485" stroke-width="7" stroke-linecap="round" fill="none"/>
+</symbol>
+<symbol id="apple" viewBox="0 0 50 50"><path d="M25 14Q20 3 12 4Q14 14 25 14" fill="#68bc22"/><path d="M24 16Q25 8 29 5" fill="none" stroke="#88431d" stroke-width="4" stroke-linecap="round"/><path d="M27 11Q41 14 42 1Q31 0 27 11" fill="#40ac39"/><path d="M25 15C1 2-1 40 16 46Q20 48 25 46C44 55 56 1 25 15" fill="url(#red)"/><ellipse cx="14" cy="22" rx="3" ry="5" fill="#ffded3" transform="rotate(32 14 22)"/></symbol>
+<symbol id="medal" viewBox="0 0 48 48"><path d="M21 5Q24-1 27 5L32 15L43 17Q49 18 44 23L36 31L38 42Q39 47 33 44L24 39L14 44Q9 47 10 41L12 31L4 23Q-1 18 5 17L16 15Z" stroke="#ffa20c" stroke-width="2" fill="url(#gold)"/><path d="M20 16L23 10" stroke="white" stroke-width="4" stroke-linecap="round"/></symbol>
+<symbol id="cloud" viewBox="0 0 160 57"><path d="M18 56C-6 56-3 29 16 27C17 11 42 7 50 20C66-14 106-1 108 22C122 12 143 24 141 35C165 35 163 56 147 56Z" fill="#fffdf6"/></symbol>
+<symbol id="rainbow" viewBox="0 0 90 66">
+<g fill="none" stroke-width="8"><path d="M8 51a37 37 0 1 1 74 0" stroke="white" stroke-width="15"/><path d="M8 51a37 37 0 1 1 74 0" stroke="#ff6252"/><path d="M15 51a30 30 0 0 1 60 0" stroke="#ffcb2d"/><path d="M22 51a23 23 0 0 1 46 0" stroke="#61d662"/><path d="M29 51a16 16 0 0 1 32 0" stroke="#3993f6"/></g>
+<use href="#cloud" x="0" y="42" width="39" height="17"/><use href="#cloud" x="52" y="42" width="38" height="17"/>
+</symbol>
+<symbol id="cottage" viewBox="0 0 64 64"><path fill="#ffbd53" stroke="#e28a37" stroke-width="3" d="M11 25L33 8L54 25V52Q54 57 48 57H16Q11 57 11 52Z"/><path d="M6 30L32 8L58 30" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#ff5f4b" stroke-width="10"/><path d="M24 58V41a8 8 0 0 1 16 0V58" fill="#009e98"/><circle cx="32" cy="24" r="4" fill="white"/></symbol>
+<symbol id="water" viewBox="0 0 80 80"><path d="M40 3Q14 32 14 48a26 26 0 1 0 52 0Q66 32 40 3" fill="#2abbee"/><path d="M22 50Q22 61 36 65" fill="none" stroke-linecap="round" stroke="#bffaff" stroke-width="6"/></symbol>
+<symbol id="log" viewBox="0 0 80 80"><g transform="rotate(-32 40 40)"><rect x="7" y="19" width="62" height="43" rx="12" fill="#b76628"/><path d="M15 26H49M8 39H43M15 52H45" stroke="#834124" stroke-width="4" stroke-linecap="round"/><ellipse cx="59" cy="40" rx="15" ry="22" fill="#ffc56e"/><ellipse cx="59" cy="40" rx="8" ry="13" stroke="#c37737" stroke-width="3" fill="none"/><circle cx="59" cy="40" r="3" fill="#c37737"/></g></symbol>
+<symbol id="mountain" viewBox="0 0 80 80"><path d="M2 69L25 25Q28 19 32 25L59 69Z" fill="#6ed677"/><path d="M18 69L44 11Q48 4 52 11L78 69Z" fill="#209b85"/><path d="M34 33L44 11Q48 4 52 11L64 37L52 31L47 36L41 30Z" fill="#b2efef"/></symbol>
+<symbol id="moon" viewBox="0 0 80 80"><path d="M48 7A33 33 0 1 0 73 56A35 35 0 0 1 48 7" fill="url(#gold)" stroke="#f1aa23" stroke-width="2"/><use href="#medal" x="51" y="16" width="21" height="21"/></symbol>
+<symbol id="fish" viewBox="0 0 80 80"><path d="M31 32Q22 11 53 17L48 30M22 40L4 23V60Z" fill="#ff6244"/><ellipse cx="46" cy="42" rx="30" ry="21" fill="#ffb432"/><path d="M37 40Q19 29 28 50Z" fill="#f9593a"/><circle cx="60" cy="38" r="7" fill="white"/><circle cx="61" cy="38" r="4" fill="#433444"/></symbol>
+<symbol id="bird" viewBox="0 0 80 80"><path d="M32 53L28 70M46 54L48 70" fill="none" stroke="#eb8921" stroke-width="5"/><path d="M21 52L3 32L30 40" fill="#1687c1"/><path d="M17 42Q39 8 57 18Q80 30 59 55Q32 75 17 42" fill="#46c5ff"/><path d="M44 40Q34 31 16 41Q24 59 44 40" fill="#1986d4"/><circle cx="55" cy="30" r="4" fill="#333651"/><path d="M66 31L80 37L66 41" fill="#ffae23"/></symbol>
+<symbol id="flower" viewBox="0 0 80 80"><path d="M40 37V74Q19 74 14 53Q27 51 40 65Q50 50 68 51Q61 73 40 74" fill="#49ae49" stroke="#49ae49" stroke-width="4"/><g fill="#fa608e"><circle cx="40" cy="14" r="13"/><circle cx="57" cy="28" r="13"/><circle cx="50" cy="44" r="13"/><circle cx="30" cy="44" r="13"/><circle cx="23" cy="28" r="13"/></g><circle cx="40" cy="30" r="11" fill="#ffdc35"/></symbol>
+<symbol id="flags" viewBox="0 0 80 80"><path d="M3 14Q40 35 77 14" fill="none" stroke="#995120" stroke-width="4"/><path d="M3 16L26 25L6 54Z" fill="#f85454"/><path d="M28 25H52L40 62Z" fill="#ffb617"/><path d="M54 25L77 16L72 54Z" fill="#0abcaa"/></symbol>
+<symbol id="balloons" viewBox="0 0 80 80"><path d="M18 47L40 76L61 46M40 76V32" stroke="#b07633" stroke-width="2" fill="none"/><ellipse cx="18" cy="33" rx="16" ry="21" fill="#ff4363"/><ellipse cx="62" cy="33" rx="16" ry="21" fill="#1cbce8"/><ellipse cx="40" cy="21" rx="17" ry="21" fill="#ffcb24"/></symbol>
+<symbol id="heart" viewBox="0 0 60 60"><path d="M30 54C-21 18 12-6 30 13C48-6 81 18 30 54Z" fill="#fa3849"/></symbol>
+<symbol id="circle" viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="none" stroke="#1f72ec" stroke-width="11"/></symbol>
+<symbol id="duck" viewBox="0 0 80 80"><path d="M10 40Q4 46 12 60Q25 78 59 66Q78 56 63 37L32 35Q21 48 10 40" fill="#ffbf16"/><circle cx="49" cy="28" r="21" fill="#ffdc31"/><path d="M65 28Q88 32 66 40Q58 34 65 28" fill="#ff7d17"/><circle cx="55" cy="23" r="4" fill="#502d35"/><path d="M16 49Q39 32 46 52Q29 66 16 49" fill="#fff171"/></symbol>
+<symbol id="sailboat" viewBox="0 0 80 80"><path d="M42 6V60" stroke="#79401c" stroke-width="5"/><path d="M10 47H36V11Z" fill="#1ec6e4"/><path d="M48 19L71 47H48Z" fill="#ffbe19"/><path d="M42 4L20 10L42 18Z" fill="#f75253"/><path d="M5 53H76L62 71H18Z" fill="#f75540"/><path d="M11 60H70" stroke="white" stroke-width="5"/></symbol>
+<symbol id="windmill" viewBox="0 0 80 80"><path d="M39 29V76" stroke="#be7834" stroke-width="6" stroke-linecap="round"/><path d="M39 34L10 17L39 4Z" fill="#ff595a"/><path d="M39 34L54 4L69 34Z" fill="#ffca25"/><path d="M39 34L70 49L39 65Z" fill="#2dbe6f"/><path d="M39 34L24 65L8 34Z" fill="#329aec"/><circle cx="39" cy="34" r="7" fill="white" stroke="#ffaf28" stroke-width="3"/></symbol>
+<symbol id="butterfly" viewBox="0 0 80 80"><path d="M39 34C-6-18-2 42 17 45C-3 73 31 79 40 50C56 82 81 65 63 45C82 40 87-17 39 34" fill="#4f9efb"/><path d="M20 50Q6 65 22 65Q31 64 35 48M60 50Q74 65 58 65Q49 64 45 48" fill="#9c4be5"/><circle cx="20" cy="30" r="7" fill="#78ffff"/><circle cx="60" cy="30" r="7" fill="#78ffff"/><path d="M40 34Q40 19 30 15M40 34Q40 19 50 15" stroke="#582a82" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="40" cy="43" rx="5" ry="17" fill="#582a82"/></symbol>
+</defs></svg>
+<div id="sky"><svg viewBox="0 0 1400 225" preserveAspectRatio="xMidYMax slice">
+<g fill="none" stroke-width="10" opacity=".58">
+<path d="M45 225a150 150 0 0 1 300 0" stroke="#ff8082"/>
+<path d="M55 225a140 140 0 0 1 280 0" stroke="#ffae64"/>
+<path d="M65 225a130 130 0 0 1 260 0" stroke="#ffeb52"/>
+<path d="M75 225a120 120 0 0 1 240 0" stroke="#72ed7f"/>
+<path d="M85 225a110 110 0 0 1 220 0" stroke="#4ab2ff"/>
+<path d="M95 225a100 100 0 0 1 200 0" stroke="#be9eff"/>
+</g>
+<g opacity=".91"><use href="#cloud" x="10" y="130" width="155" height="75"/><use href="#cloud" x="585" y="38" width="139" height="50"/><use href="#cloud" x="880" y="119" width="200" height="72"/><use href="#cloud" x="1130" y="110" width="370" height="132"/></g>
+<g stroke="#419bbc" stroke-width="4" fill="none" stroke-linecap="round"><path d="M758 85q12 0 18 9q7-10 18-10M807 59q8 0 13 6q6-8 14-7M849 93q8 0 13 6q5-7 12-7"/></g>
+<path fill="#b9ebe2" d="M0 225V148Q56 75 126 195Q201 128 267 210Q302 184 364 225H1073Q1115 179 1164 201Q1214 94 1290 183Q1362 99 1400 128V225Z"/>
+<path fill="#70cfbb" d="M0 225v-45q58-53 118 17q51-29 111 28M1190 225q32-39 95-27q69-77 115-40v67Z"/>
+</svg></div>
+<canvas id="world" aria-label="彩虹小岛，左右拖动看看小岛"></canvas>
+<div id="targets"><svg id="hand" viewBox="0 0 56 64"><path fill="#fff" stroke="#bc7340" stroke-width="2.2" d="M14 32V10C14 1 25 1 25 10V25C27 19 34 20 35 26Q41 22 45 29Q53 27 53 38C53 46 49 48 47 55Q46 61 33 61Q22 61 18 56L4 38C-1 31 5 26 10 29Z"/></svg></div>
+<div id="mapLabels">
+  <button class="pin" data-kind="hanzi" aria-label="和咪咪看图认字"><span>认字</span></button>
+  <button class="pin" data-kind="math" aria-label="和熊大力数苹果"><span>数数</span></button>
+  <button class="pin" data-kind="letters" aria-label="和狐小满配对字母"><span>字母</span></button>
+  <button class="pin" data-kind="ducks" aria-label="帮小鸭按大小排队"><span>排队</span></button>
+  <button class="pin" data-kind="boat" aria-label="开小船，找图形"><span>图形</span></button>
+</div>
+<div id="top"><div id="left"><button id="back" class="panel" aria-label="返回乐园" hidden><svg viewBox="0 0 32 32"><path d="M19 6L8 16L19 26M9 16H26"/></svg></button><div id="brand"><svg><use href="#rainbow"/></svg>彩虹小岛</div></div>
+<div id="controls"><button id="stars" class="panel" aria-label="我的星星"><svg><use href="#medal"/></svg><span id="total">0</span></button>
+<button id="home" class="panel" aria-label="装扮小屋"><svg><use href="#cottage"/></svg></button>
+<button class="panel" id="sound" aria-label="声音" aria-pressed="true"><svg viewBox="0 0 32 32"><path d="M4 12H9L16 6V26L9 20H4Z" style="fill:#19afbc"/><path class="wave" d="M21 11Q25 16 21 21M26 7Q34 16 26 25"/><path class="mute" d="M22 13L29 20M29 13L22 20"/></svg></button></div></div>
+<button id="prize" hidden class="panel" aria-live="polite"><svg><use id="prizeIcon"/></svg><span id="prizeText"></span></button>
+<div id="task" class="panel">
+  <section id="journey" aria-label="小岛成长路线">
+    <button id="journeyAlbum"><svg><use href="#rainbow"/></svg><span id="journeyCount"></span></button>
+    <div id="journeyDots"></div>
+    <button id="journeyNext"><span id="journeyTask"></span><svg viewBox="0 0 24 24"><path d="M8 4L16 12L8 20" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg></button>
+  </section>
+<button id="hint" hidden aria-label="听熊大力的提示"><svg><use id="token" href="#apple"/></svg><span id="line" aria-live="polite">摘 3 个苹果</span></button>
+<div id="slots" hidden role="img" aria-label="已摘 0 个"><svg class="slot"><use href="#apple"/></svg><svg class="slot"><use href="#apple"/></svg><svg class="slot"><use href="#apple"/></svg></div>
+<button id="again" aria-label="再玩一次" hidden><svg viewBox="0 0 32 32"><path d="M7 12a11 11 0 1 1 0 10M6 5v8h8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<button id="leave" class="panel" hidden><svg viewBox="0 0 32 32"><path d="M17 6L7 16L17 26M8 16H26" stroke="#008989" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>回小岛</button>
+<button id="more" class="panel" hidden>更多游戏</button>
+<section id="quiz" class="panel" hidden>
+  <button id="question"><span><svg viewBox="0 0 32 32"><path d="M4 12H9L16 6V26L9 20H4ZM21 11Q25 16 21 21M26 7Q34 16 26 25" fill="none" stroke="#079d9d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="instruction"></span></span><span id="clue"></span></button>
+  <div id="dots" role="img"><svg><use href="#medal"/></svg><svg><use href="#medal"/></svg><svg><use href="#medal"/></svg></div>
+  <div id="options"></div>
+</section>
+<section id="studio" class="panel" hidden>
+  <div id="studioTitle" role="status">装扮小屋</div>
+  <div id="choices">
+    <button class="prop" aria-label="花丛"><svg><use href="#flower"/></svg><span>花丛</span></button>
+    <button class="prop" aria-label="彩旗"><svg><use href="#flags"/></svg><span>彩旗</span></button>
+    <button class="prop" aria-label="气球"><svg><use href="#balloons"/></svg><span>气球</span></button>
+    <button class="prop" aria-label="风车"><svg><use href="#windmill"/></svg><span>风车</span></button>
+    <button class="prop" aria-label="蝴蝶"><svg><use href="#butterfly"/></svg><span>蝴蝶</span></button>
+  </div>
+</section>
+<section id="album" class="panel" hidden>
+  <div id="albumTitle">伙伴印章</div>
+  <div id="stickers">
+    <button class="sticker" data-kind="math"><svg><use href="#apple"/></svg>数苹果</button>
+    <button class="sticker" data-kind="hanzi"><svg><use href="#fish"/></svg>看图认字</button>
+    <button class="sticker" data-kind="letters"><svg><use href="#abc"/></svg>字母配对</button>
+    <button class="sticker" data-kind="boat"><svg><use href="#sailboat"/></svg>小船找图形</button>
+    <button class="sticker" data-kind="ducks"><svg><use href="#duck"/></svg>小鸭排队</button>
+  </div>
+  <div id="albumDetail"></div>
+  <button id="dress"><svg><use href="#cottage"/></svg>装扮小屋</button>
+</section>
+<div id="pop" hidden></div><button id="message" class="panel" aria-live="polite" hidden><svg viewBox="0 0 32 32"><path d="M4 12H9L16 6V26L9 20H4ZM21 11Q25 16 21 21M26 7Q34 16 26 25" fill="none" stroke="#079d9d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><svg style="width:1.6em;height:1.6em"><use id="seaSymbol"/></svg><span id="seaLine"></span></button>
+<div id="boot" role="status">熊大力在果园等你…</div>
+<!-- bundle -->
+</body>
+</html>
