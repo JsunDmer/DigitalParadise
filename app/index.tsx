@@ -86,7 +86,7 @@ export default function HomeScreen() {
           <View style={styles.header}>
             <View style={styles.logoContainer}>
               <Image source={require('../assets/splash-icon.png')} style={styles.logoImage} />
-              <Text style={styles.logoText} numberOfLines={1}>快乐启蒙乐园</Text>
+              <Text style={styles.logoText} numberOfLines={1}>彩虹小岛</Text>
             </View>
             <TouchableOpacity
               onPress={() => router.push('/settings')}
@@ -113,8 +113,8 @@ export default function HomeScreen() {
             >
               <Image source={require('../assets/island-cover.jpg')} style={styles.islandCover} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.islandTitle}>彩虹小岛</Text>
-                <Text style={styles.islandHint}>玩游戏，装扮小屋</Text>
+                <Text style={styles.islandTitle}>去岛上玩</Text>
+                <Text style={styles.islandHint}>集齐五枚印章，点亮彩虹桥</Text>
               </View>
               <Text style={styles.islandArrow}>›</Text>
             </TouchableOpacity>

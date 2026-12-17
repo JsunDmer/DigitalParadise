@@ -87,7 +87,7 @@ jobs:
       - name: Rename APK
         id: apk
         run: |
-          APK_NAME="KidsParadise-v${{ steps.version.outputs.version }}.apk"
+          APK_NAME="RainbowIsland-v${{ steps.version.outputs.version }}.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$APK_NAME"
           echo "name=$APK_NAME" >> "$GITHUB_OUTPUT"
 
@@ -103,7 +103,7 @@ jobs:
         with:
           files: ${{ steps.apk.outputs.name }}
           tag_name: v${{ steps.version.outputs.version }}
-          name: v${{ steps.version.outputs.version }}
+          name: 彩虹小岛 v${{ steps.version.outputs.version }}
           body: |
             versionCode: ${{ github.run_number }}
             versionName: ${{ steps.version.outputs.version }}

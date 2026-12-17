@@ -1,8 +1,14 @@
-# 数字乐园
+# 彩虹小岛
 
-幼儿数学启蒙游戏应用，适合3-6岁儿童。
+面向 3–5 岁孩子的 3D 互动启蒙游戏。和小熊摘苹果、跟小猫看图认字、帮小狐狸配对字母，再去海边开小船找图形、给小鸭排队。集齐五枚印章，岛上就会升起彩虹桥。
 
-## 游戏介绍
+## 试玩与安装
+
+在 [GitHub Releases](https://github.com/JsunDmer/DigitalParadise/releases) 下载 Android 安装包。App 还提供 18 款数学、识字和字母小游戏。
+
+用支持 WebGL 2 的浏览器打开下载好的 [rainbow-island.html](assets/rainbow-island.html)，可以离线试玩岛上五种活动。浏览器与 App 各自保存进度。
+
+## 部分数学小游戏
 
 | 游戏 | 玩法 |
 |-----|------|
@@ -44,6 +50,10 @@ src/
 # 安装依赖
 npm install
 
+# 修改小岛源码后重新生成 App 和浏览器共用的离线页面
+npm --prefix island ci
+npm --prefix island run build
+
 # 开发模式
 npx expo start
 
@@ -71,7 +81,7 @@ npx expo run:android
 ### 版本规则
 
 - `versionCode` 使用 GitHub Actions 的 `run_number` 自动递增，保证每次构建都可覆盖安装。
-- `versionName` 来自 `app.json` 的 `expo.version`，发版前手动修改。
+- 工作流根据最近的 Release 标签递增补丁版本号，无法解析标签时使用 `app.json` 的 `expo.version`。
 - Release 的 body 中写入 `versionCode`，应用内自动更新据此判断是否有新版本。
 
 ### 签名一致性

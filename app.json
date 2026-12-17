@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "快乐启蒙乐园",
+    "name": "彩虹小岛",
     "slug": "DigitalParadise",
-    "version": "1.0.0",
+    "version": "1.0.14",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
