@@ -1,4 +1,6 @@
 import lines from './voice/lines.json'
+import { createAtlas } from './atlas.js'
+import { destination, route } from './tasks.js'
 import { choose, companions, journey, journeyProgress, challenges, captions, loadProgress, maskFor, quiz, toggleDecor, award, roundReward, validStars } from './tasks.js'
 
 const $ = id => document.getElementById(id)
@@ -21,6 +23,7 @@ export function activities({ native, send, say, chime, sound, display, pause, ce
   const stamps = [...document.querySelectorAll('.pin,.sticker')]
   const props = [...document.querySelectorAll('.prop')]
   const dots = [...$('dots').children]
+  const atlas = createAtlas({ play, page, say, progress:() => saved })
 
   function persist() {
     if (native) return
@@ -53,13 +56,16 @@ export function activities({ native, send, say, chime, sound, display, pause, ce
     const next = journey[nextIndex]
     const countText = completedCount + ' / ' + journey.length
     $('total').textContent = saved.stars
-    decorations(saved, { complete: !next, reveal: !!reward?.rainbow, nextKind: next?.kind })
+    const goal = atlas.render()
+    decorations(saved, { complete: !next, reveal: !!reward?.rainbow, nextKind: next?.kind, crowned: !goal })
     $('home').classList.toggle('ready', saved.decor !== maskFor(saved.stars))
     $('journeyCount').textContent = countText
     $('journeyAlbum').setAttribute('aria-label', '打开印章册，已集齐 ' + completedCount + ' 枚，共 ' + journey.length + ' 枚')
-    $('journeyTask').textContent = next ? next.title : '装扮小屋'
-    $('journeyNext').setAttribute('aria-label', next ? '下一站，' + next.goal + '，完成后获得印章' : '彩虹桥已点亮，装扮小屋')
-    $('journeyNext').onclick = next ? () => play(next.kind) : showDecor
+    const venture = !next && goal?.open
+    $('journeyTask').textContent = next ? next.title : venture ? '去'+goal.name : '探险地图'
+    $('journeyNext').setAttribute('aria-label', next ? '下一站，' + next.goal + '，完成后获得印章' :
+      venture ? '下一站，'+goal.name+'，'+goal.lessons[goal.lesson] : '打开探险地图')
+    $('journeyNext').onclick = next ? () => play(next.kind) : venture ? () => play(goal.kind) : atlas.show
     for (const { el, index, label } of markers) {
       const current = index === nextIndex
       el.classList.toggle('current', current)
@@ -88,9 +94,16 @@ export function activities({ native, send, say, chime, sound, display, pause, ce
     $('studio').hidden = name !== 'decor'
     $('task').hidden = name !== 'math' && name !== 'map'
     $('leave').hidden = name === 'map'
+    $('leaveLabel').textContent = destination(name) ? '探险地图' : '回小岛'
     $('left').hidden = name !== 'map'
     $('mapLabels').hidden = name !== 'map'
     $('journey').hidden = name !== 'map'
+    $('atlas').hidden = name !== 'atlas'
+    $('explore').hidden = name !== 'map'
+    $('expedition').hidden = !destination(name)
+    $('stageWin').hidden = true
+    $('stars').disabled = !!destination(name) || name === 'atlas'
+    $('home').hidden = !!destination(name) || name === 'atlas'
     $('more').hidden = !native || !companions.includes(name)
     $('message').hidden = true
     $('pop').hidden = true
@@ -129,8 +142,10 @@ export function activities({ native, send, say, chime, sound, display, pause, ce
   function saveRound(kind) {
     const previous = saved
     saved = award(saved, kind)
+    if (saved === previous) return
     const reward = roundReward(previous, saved)
-    send('round', { kind, turn:previous.turns[kind] })
+    reward.valleyOpen = reward.rainbow && route(saved)[1].open
+    send('round', { kind, turn:previous.turns[kind] ?? 0 })
     render(reward)
     persist()
     return reward
@@ -141,6 +156,32 @@ export function activities({ native, send, say, chime, sound, display, pause, ce
     const reward = saveRound(kind)
     page('map')
     celebrate(kind, reward)
+  }
+
+  function finishLesson(kind, turn) {
+    const place = destination(kind)
+    if (!place || document.body.dataset.page !== kind || (saved.turns[kind] ?? 0) !== turn) return
+    const reward = saveRound(kind)
+    if (!reward) return
+    const itinerary = route(saved)
+    const here = itinerary[place.level - 1]
+    const next = itinerary[place.level]
+    const firstFinish = turn + 1 === here.total
+    const crowned = firstFinish && !next
+    const unlocked = firstFinish && next?.open
+    const follow = unlocked ? next : here
+    $('winIcon').setAttribute('href',crowned ? '#crown' : '#medal')
+    $('winTitle').textContent = crowned ? '获得星星王冠！' : unlocked ? next.name+'开放啦！' : '完成了'+place.lessons[turn%here.total]+'！'
+    $('winDetail').textContent = (reward.earnedStar ? '星星 +1' : '星星已集满')+' · '+here.name+' '+here.done+' / '+here.total
+    $('continueStage').textContent = crowned ? '回小岛' : unlocked ? '去'+next.name+' ›' :
+      (here.complete ? '再玩 · ' : '下一关 · ')+follow.lessons[follow.lesson]+' ›'
+    $('continueStage').onclick = () => crowned ? page('map') : play(follow.kind)
+    // 先保存通关结果，再等语音停顿结束显示奖励。提前回地图也能保留星星。
+    return () => {
+      $('stageWin').hidden = false
+      ;[523,659,784,1046].forEach((hz,i)=>chime(hz,i*.12))
+      if (crowned || unlocked || reward.earnedStar) say(lines[crowned?'crown':unlocked?'open-'+next.kind:'reward'])
+    }
   }
 
   function showQuestion() {
@@ -208,6 +249,13 @@ export function activities({ native, send, say, chime, sound, display, pause, ce
   }
 
   function play(kind,guide) {
+    const place = destination(kind)
+    if (place) {
+      if (!route(saved)[place.level-1].open) return
+      page(kind)
+      topic = kind
+      return
+    }
     if (!challenges.includes(kind)) return
     page(kind,guide)
     topic = kind
@@ -219,12 +267,13 @@ export function activities({ native, send, say, chime, sound, display, pause, ce
   }
 
   for (const el of stamps) el.onclick = () => play(el.dataset.kind)
-  $('home').onclick = $('dress').onclick = $('prize').onclick = showDecor
+  $('home').onclick = $('dress').onclick = showDecor
+  $('prize').onclick = () => $('prizeIcon').getAttribute('href') === '#rainbow' ? atlas.show() : showDecor()
   $('journeyAlbum').onclick = $('stars').onclick = () => {
     page('album')
     say(lines.album)
   }
-  $('leave').onclick = () => page('map')
+  $('leave').onclick = () => destination(document.body.dataset.page) ? atlas.show() : page('map')
   $('more').onclick = () => {
     if (!native || !topic) return
     page('map')
@@ -255,7 +304,8 @@ export function activities({ native, send, say, chime, sound, display, pause, ce
   render()
   return {
     play,
-    turn: kind => saved.turns[kind],
+    turn: kind => saved.turns[kind] ?? 0,
+    finishLesson,
     complete,
     saveRound,
     showDecor,

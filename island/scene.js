@@ -275,6 +275,19 @@ function teddy(p) {
   bake(body);bake(head);bake(arm)
   return {bear,eyes,arm,feet}
 }
+export function makeCrown(bear) {
+  const crown=group(bear,0,2.4,.11)
+  crown.rotation.x=-.19
+  const profile=new T.Shape()
+  profile.moveTo(-.31,-.09)
+  for(const [x,y] of [[-.42,.31],[-.17,.15],[0,.43],[.17,.15],[.42,.31],[.31,-.09]]) profile.lineTo(x,y)
+  profile.closePath()
+  shape(crown,new T.ExtrudeGeometry(profile,{depth:.11,bevelSize:.03,bevelThickness:.03,bevelSegments:2}),gold,0,0,0)
+  box(crown,0xff9213,0,-.061,.064,.724,.099,.23)
+  for(const k of [-1,0,1])ball(crown,milk,k*.42,k?.32:.45,.068,.061)
+  star(crown,0,.112,.165,.119,0xff4060)
+  return bake(crown)
+}
 function basket(p){
   const b=group(p,-1.8,0,1.96)
   cyl(b,0x924326,0,.27,0,.56,.39,.55)
@@ -552,3 +565,5 @@ export function addFriends(w) {
     balloons.rotation.z=.059*sin(1.8*t)
   }}
 }
+
+export { group, shape, box, cyl, stick, tube, loop, coast, star, bake }

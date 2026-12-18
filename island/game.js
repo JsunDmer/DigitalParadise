@@ -1,6 +1,7 @@
 import * as T from 'three'
-import {buildWorld, addFriends} from './scene.js'
-import {orchardRound} from './tasks.js'
+import {buildWorld, addFriends, makeCrown} from './scene.js'
+import {destination as islandFor, orchardRound} from './tasks.js'
+import {createExpedition} from './expedition.js'
 import {activities} from './activities.js'
 import {createNarrator} from './narrator.js'
 import {createShore} from './shore.js'
@@ -45,11 +46,12 @@ function chime(hz,delay=0){
 }
 function ocean(scene){
   const sea=new T.Mesh(new T.PlaneGeometry(300,300),new T.ShaderMaterial({
-    uniforms:{time:{value:0},resolution:{value:new T.Vector2()}},
+    uniforms:{time:{value:0},night:{value:0},resolution:{value:new T.Vector2()}},
     vertexShader:`varying vec3 point;
     void main(){vec4 v=modelMatrix*vec4(position,1.);point=v.xyz;gl_Position=projectionMatrix*viewMatrix*v;}`,
     fragmentShader:`varying vec3 point;
     uniform float time;
+    uniform float night;
     uniform vec2 resolution;
     float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.00583))));}
     void main(){
@@ -70,7 +72,8 @@ function ocean(scene){
       col+=vec3(.73,.35,.18)*crest*(.19+.78*a)*smoothstep(.21,.85,f);
       float halo=1.-smoothstep(.0,.013,abs(surf-1.19-.013*sin(uv.x*3.+uv.y+time)));
       col+=vec3(.38,.18,.16)*halo*smoothstep(.48,.99,.5+.5*cos(uv.x*1.4+uv.y*.33));
-      gl_FragColor=vec4(col,1.);
+      vec3 dusk=mix(vec3(.105,.16,.52),vec3(.406,.49,.90),y)+vec3(.45,.38,.6)*crest*a;
+      gl_FragColor=vec4(mix(col,dusk,night),1.);
     }`
   }))
   sea.rotation.x=-Math.PI/2
@@ -96,8 +99,13 @@ function start(){
   const rim=new T.DirectionalLight(0xfffee6,1.49)
   rim.position.set(3,5,-6)
   scene.add(sun,rim)
-  const w=buildWorld(scene)
+  const base=new T.Group()
+  scene.add(base)
+  const w=buildWorld(base)
+  const expedition=createExpedition({scene,screen,say,chime,reduced,
+    finish:(kind,turn)=>game.finishLesson(kind,turn)})
   const {apples,bin,bear,boat,house,tree}=w
+  let crown
   const friends=addFriends(w)
   const garden=addGarden(w)
   const rainbow=addRainbow(w)
@@ -145,7 +153,11 @@ function start(){
     const span=Math.max(14.7*height/width,height<500?12.25:10.9)
     let size=span,angle=portrait?.61:.495
     const center=new T.Vector3(0,1.48,.07)
-    if(atSea(mode)){
+    if(islandFor(mode)){
+      size=Math.max(13.8*height/width,9.8)
+      center.set(0,1.4,0)
+      angle=.43
+    }else if(atSea(mode)){
       const anchor=shore.getAnchor(mode)
       size=Math.max(anchor.width*height/width,6.6)
       center.set(anchor.x,anchor.y,anchor.z)
@@ -236,11 +248,19 @@ function start(){
       replay='math'
     }
     if(atSea(mode))shore.leave()
+    if(islandFor(mode))expedition.clear()
     mode=name;goal=0;press=null;tip=false
+    base.visible=!islandFor(mode)
+    uniforms.night.value=mode==='castle'?1:0
     showRainbow()
     $('prize').hidden=true
     stopVoice()
-    if(name==='math'){
+    if(islandFor(name)){
+      theta=0
+      positionCamera(1)
+      expedition.start(name,game.turn(name))
+      expedition.update(time,0,scale)
+    }else if(name==='math'){
       // 重听提示或中途回岛时，保持同一轮苹果的颜色和位置。
       const turn=game.turn('math')
       if(orchardTurn!==turn)resetApples(turn)
@@ -279,7 +299,9 @@ function start(){
       if(paused)stopVoice()
       else {last=performance.now();requestAnimationFrame(frame)}
     },
-    decorations({stars,decor},{complete,reveal,nextKind}){
+    decorations({stars,decor},{complete,reveal,nextKind,crowned}){
+      if(crowned && !crown)crown=makeCrown(bear)
+      if(crown)crown.visible=crowned
       rainbowUnlocked=complete
       revealRainbow=reveal
       if(mode==='map')tip=nextKind==='math'
@@ -295,6 +317,7 @@ function start(){
     if(sound){
       chime(659)
       if(!$('quiz').hidden)$('question').click()
+      else if(islandFor(mode))expedition.repeat()
       else if(atSea(mode))$('message').click()
       else if(mode==='math')guideApples()
       else say(lines.sound)
@@ -306,7 +329,7 @@ function start(){
     $('back').onclick=()=>send('back')
   }
   let prizeTimer
-  function celebrate(kind,{rainbow:finished,guide,decoration,earnedStar}){
+  function celebrate(kind,{rainbow:finished,valleyOpen,guide,decoration,earnedStar}){
     replay=kind
     updateTask()
     wave=time+2.8
@@ -314,11 +337,11 @@ function start(){
     const prize=$('prize')
     const caption=decoration ? '解锁'+decoration+'，去装扮' : earnedStar ? '得到小星星！' : '完成啦！'
     $('prizeIcon').setAttribute('href',finished?'#rainbow':'#medal')
-    $('prizeText').textContent=finished?'彩虹桥升起来啦！':caption
+    $('prizeText').textContent=finished?(valleyOpen?'彩虹桥升起，花蜜谷开放啦！':'彩虹桥升起来啦！'):caption
     prize.hidden=false
     clearTimeout(prizeTimer)
     prizeTimer=setTimeout(()=>prize.hidden=true,3200)
-    const feedback=finished ? lines.rainbow : guide ? lines['next-'+guide] : earnedStar ? lines.reward : null
+    const feedback=finished ? (valleyOpen?lines['open-valley']:lines.rainbow) : guide ? lines['next-'+guide] : earnedStar ? lines.reward : null
     if(feedback)speechTimer=setTimeout(()=>say(feedback),510)
     if(!reduced)for(let i=0;i<40;i++){
       const confetti=document.createElement('div')
@@ -403,6 +426,7 @@ function start(){
     if(!press||!e.isPrimary)return
     const moved=press.moved;press=null
     if(moved)return
+    if(mode==='atlas'||islandFor(mode))return
     if(mode==='album'){game.map();return}
     if(mode==='hanzi'||mode==='letters'){$('question').click();return}
     if(mode==='decor'){greet('letters');return}
@@ -482,6 +506,12 @@ function start(){
     positionCamera(speed)
     const t=reduced?1.1:time
     uniforms.time.value=t
+    if(islandFor(mode)){
+      expedition.update(t,elapsed,scale)
+      renderer.render(scene,camera)
+      requestAnimationFrame(frame)
+      return
+    }
     moveBear(elapsed,t,speed)
     shore.update(t,elapsed)
     placePins()

@@ -42,7 +42,7 @@ export function parseProgress(raw: string | null, previous: string | null): Isla
     stars,
     decor: decorAllowed(saved.decor, stars) ? saved.decor : 0,
     stamps,
-    turns: readTurns(saved.turns, stamps),
+    turns: readTurns(saved.turns, stamps, stars),
     completedIds: [...new Set(ids.filter(id => gameIds.has(id)))],
   };
 }

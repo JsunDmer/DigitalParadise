@@ -14,7 +14,8 @@ const {outputFiles}=await build({
   define:{ISLAND_CLIPS:JSON.stringify(clips)},
   entryPoints:['game.js'],bundle:true,minify:true,write:false,target:['chrome90','safari15'],format:'iife'
 })
-const html=await readFile('shell.html','utf8')
+const styles=await readFile('expedition.css','utf8')
+const html=(await readFile('shell.html','utf8')).replace('</style>',()=>styles+'</style>')
 const notice=await readFile('node_modules/three/LICENSE','utf8')
 // One self-contained file for both file:// previews and the mobile app.
 // 规范 Three.js 多行着色器的缩进与行尾空白，避免生成文件干扰差异检查。
