@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readTurns, applyRound } from '../../island/tasks';
 import { GAME_SECTIONS } from '@/data/gameSections';
 
 const OLD_STARS_KEY = 'digital-paradise-island-stars-v1';
@@ -12,6 +13,7 @@ export interface IslandProgress {
   decor: number;
   stamps: number;
   completedIds: string[];
+  turns: Record<string, number>;
 }
 
 export function maskIsValid(value: unknown): value is number {
@@ -34,14 +36,18 @@ export function parseProgress(raw: string | null, previous: string | null): Isla
   const count = saved.stars ?? Number(previous);
   const stars = Number.isInteger(count) && count >= 0 && count <= STAR_LIMIT ? count : 0;
   const ids = Array.isArray(saved.completedIds) ? saved.completedIds : [];
+  // 初版只有摘苹果一种奖励，升级时给已有星星的孩子补上这枚贴纸。
+  const stamps = maskIsValid(saved.stamps) ? saved.stamps : stars ? 1 : 0;
   return {
     stars,
     decor: decorAllowed(saved.decor, stars) ? saved.decor : 0,
-    // 初版只有摘苹果一种奖励，升级时给已有星星的孩子补上这枚贴纸。
-    stamps: maskIsValid(saved.stamps) ? saved.stamps : stars ? 1 : 0,
+    stamps,
+    turns: readTurns(saved.turns, stamps),
     completedIds: [...new Set(ids.filter(id => gameIds.has(id)))],
   };
 }
+
+export { applyRound };
 
 export async function loadProgress() {
   const values = await AsyncStorage.multiGet([PROGRESS_KEY, OLD_STARS_KEY]);

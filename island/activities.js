@@ -130,8 +130,7 @@ export function activities({ native, send, say, chime, sound, display, pause, ce
     const previous = saved
     saved = award(saved, kind)
     const reward = roundReward(previous, saved)
-    send('award', saved.stars)
-    send('stamps', saved.stamps)
+    send('round', { kind, turn:previous.turns[kind] })
     render(reward)
     persist()
     return reward
@@ -147,16 +146,21 @@ export function activities({ native, send, say, chime, sound, display, pause, ce
   function showQuestion() {
     const step = round.count
     const item = round.items[step]
-    const isWord = topic === 'hanzi'
     const current = round
-    const prompt = lines[isWord ? item.icon : 'letter-' + item.answer]
-    const feedback = lines['yes-' + (isWord ? item.icon : item.answer)]
-    $('instruction').textContent = isWord ? '看图，找一找' : '找小写字母'
+    const prompt = lines[item.prompt]
+    const feedback = lines[item.feedback]
+    $('instruction').textContent = {
+      'picture-to-character':'看图找汉字',
+      'character-to-picture':'看字找图片',
+      'uppercase-to-lowercase':'找小写字母',
+      'lowercase-to-uppercase':'找大写字母',
+    }[item.mode]
     $('question').setAttribute('aria-label', '听提示，' + item.label)
     $('question').onclick = () => { if (current === round && step === round.count) say(prompt) }
-    $('clue').textContent = isWord ? '' : item.label
-    if (isWord) {
-      // The symbol name always comes from the built-in picture set.
+    $('clue').classList.toggle('sky', item.icon === 'cloud')
+    $('clue').textContent = item.icon ? '' : item.label
+    if (item.icon) {
+      // 图标名称来自内置题库中的 SVG。
       $('clue').innerHTML = '<svg aria-hidden="true"><use href="#' + item.icon + '"/></svg>'
     }
     $('options').replaceChildren()
@@ -168,8 +172,12 @@ export function activities({ native, send, say, chime, sound, display, pause, ce
     fillDots()
     for (const value of item.options) {
       const button = document.createElement('button')
-      button.textContent = value
       button.className = 'answer'
+      if (item.optionLabels) {
+        button.classList.add('picture-answer')
+        button.setAttribute('aria-label', item.optionLabels[value])
+        button.innerHTML = '<svg aria-hidden="true"><use href="#' + value + '"/></svg>'
+      } else button.textContent = value
       $('options').append(button)
       button.onclick = () => {
         if (round !== current || step !== round.count) return
@@ -206,7 +214,7 @@ export function activities({ native, send, say, chime, sound, display, pause, ce
     if (!companions.includes(kind)) return
     greet(kind)
     if (kind === 'math') return
-    round = quiz(kind)
+    round = quiz(kind, saved.turns[kind])
     showQuestion()
   }
 
@@ -223,9 +231,9 @@ export function activities({ native, send, say, chime, sound, display, pause, ce
     pause(true)
     send('games', topic)
   }
-  window.restoreIsland = (stars, enabled, decor, completedIds, stamps) => {
+  window.restoreIsland = (stars, enabled, decor, completedIds, stamps, turns) => {
     if (!native) return
-    saved = loadProgress({ stars, stamps, decor })
+    saved = loadProgress({ stars, stamps, decor, turns })
     completedGames = new Set(Array.isArray(completedIds) ? completedIds : [])
     sound(enabled === true)
     render()
@@ -247,6 +255,7 @@ export function activities({ native, send, say, chime, sound, display, pause, ce
   render()
   return {
     play,
+    turn: kind => saved.turns[kind],
     complete,
     saveRound,
     showDecor,

@@ -1,24 +1,26 @@
 import * as T from 'three'
 import {makeBuoy} from './scene.js'
-import lines from './voice/lines.json'
+import lines from './voice/lines.json' with { type:'json' }
+import {shuffle} from './tasks.js'
 
 const anchors={
   boat:{x:6.55,y:.79,z:6.91,width:7.45},
   ducks:{x:-6.8,y:.55,z:6.54,width:7.45}
 }
 
-function shuffle(items) {
-  const result=items.slice()
-  for(let i=result.length-1;i>0;i--) {
-    const j=Math.floor(Math.random()*(i+1))
-    ;[result[i],result[j]]=[result[j],result[i]]
-  }
-  return result
-}
+const shapes=['heart','star','circle','triangle','square','oval']
+const buoySets=[
+  [0,1,2], [3,4,5], [0,3,1], [2,4,5], [1,2,4], [0,3,5]
+]
+// 下标按小鸭的实际大小排列，0 是最大的一只。
+const duckTasks=[
+  {sizes:[0,1,2], prompts:['duck1','duck-middle','duck3']},
+  {sizes:[2,1,0], prompts:['duck-small','duck-middle','duck-large']},
+  {sizes:[1,0,2], prompts:['duck-middle-first','duck-big-next','duck3']}
+]
 
 export function createShore({boat,ducks},api) {
   const scene=boat.parent
-  const shapes=['heart','star','circle']
   const objects=shapes.map(shape=>makeBuoy(scene,shape))
   const homes=[boat,...ducks].map(o=>[o,o.position.clone(),o.scale.clone()])
   const ring=new T.Mesh(new T.TorusGeometry(.71,.044,8,36),new T.MeshBasicMaterial({color:0xffffce}))
@@ -51,8 +53,9 @@ export function createShore({boat,ducks},api) {
 
   function prompt() {
     const {kind,order,step}=round
-    const key=kind==='boat'?shapes[objects.indexOf(order[step])]:'duck'+(step+1)
-    round.cue={target:order[step],line:lines[key],hint:0}
+    const target=order[step]
+    const key=kind==='boat'?shapes[objects.indexOf(target)]:round.task.prompts[step]
+    round.cue={target,line:lines[key],symbol:kind==='boat'?key:'duck',hint:0}
     repeat()
   }
 
@@ -60,28 +63,30 @@ export function createShore({boat,ducks},api) {
     if(!round)return
     const {cue}=round
     // The narrator includes a pause after playback. A replay restarts that wait.
-    const ready=Promise.resolve(api.guide(cue.line,cue.line))
+    const ready=Promise.resolve(api.guide(cue.line,cue.symbol,round.task?.sizes,round.step))
     cue.pending=ready
     ready.then(()=>{if(cue.pending===ready)cue.pending=null})
   }
 
-  function start(kind) {
+  function start(kind,turn=0) {
     leave()
     if(kind==='boat'){
       boat.position.z=4.7
-      shuffle(objects).forEach((obj,i)=>{
+      const selected=buoySets[turn%buoySets.length].map(i=>objects[i])
+      shuffle(selected).forEach((obj,i)=>{
         obj.position.set(4.26+i*2.29,0,8.9)
         obj.scale.setScalar(1)
         obj.visible=true
       })
-      round={kind,order:shuffle(objects),step:0}
+      round={kind,order:shuffle(selected),step:0}
     }else if(kind==='ducks'){
       shuffle(ducks).forEach((duck,i)=>{
         duck.userData.inLine=true
         duck.position.set(-9.1+i*2.26,0,8.22)
         duck.scale.setScalar([2.16,1.56,1.09][ducks.indexOf(duck)])
       })
-      round={kind,order:ducks,step:0}
+      const task=duckTasks[turn%duckTasks.length]
+      round={kind,order:task.sizes.map(i=>ducks[i]),task,step:0}
     }else return
     prompt()
   }

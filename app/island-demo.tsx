@@ -12,7 +12,7 @@ import { useCountingGameStore } from '@/stores/useCountingGameStore';
 import { useMatchingGameStore } from '@/stores/useMatchingGameStore';
 import { startIslandVisit } from '@/services/islandVisit';
 import {
-  STAR_LIMIT, decorAllowed, maskIsValid, loadProgress, saveProgress, type IslandProgress,
+  STAR_LIMIT, decorAllowed, applyRound, loadProgress, saveProgress, type IslandProgress,
 } from '@/services/islandProgress';
 
 async function readIsland() {
@@ -26,7 +26,7 @@ export default function IslandDemo() {
   const router = useRouter();
   const web = useRef<WebView>(null);
   const navigation = useNavigation();
-  const progress = useRef<IslandProgress>({ stars: 0, stamps: 0, decor: 0, completedIds: [] });
+  const progress = useRef<IslandProgress>({ stars: 0, stamps: 0, decor: 0, completedIds: [], turns: {} });
   const visit = useRef<ReturnType<typeof startIslandVisit>>();
   const [section, setSection] = useState<GameSection>();
   const [page, setPage] = useState<{ html: string }>();
@@ -103,8 +103,8 @@ export default function IslandDemo() {
     if (!message || typeof message !== 'object') return;
     switch (message.event) {
       case 'ready': {
-        const { stars, decor, completedIds, stamps } = progress.current;
-        const args = JSON.stringify([stars, soundEnabled, decor, completedIds, stamps]);
+        const { stars, decor, completedIds, stamps, turns } = progress.current;
+        const args = JSON.stringify([stars, soundEnabled, decor, completedIds, stamps, turns]);
         web.current?.injectJavaScript(`window.restoreIsland(...${args});true;`);
         break;
       }
@@ -120,11 +120,11 @@ export default function IslandDemo() {
           updateProgress({ decor: message.value });
         }
         break;
-      case 'stamps':
-        if (maskIsValid(message.value)) {
-          updateProgress({ stamps: progress.current.stamps | message.value });
-        }
+      case 'round': {
+        const next = applyRound(progress.current, message.value);
+        if (next !== progress.current) updateProgress(next);
         break;
+      }
       case 'back':
         router.back();
         break;
@@ -151,10 +151,6 @@ export default function IslandDemo() {
         speakText(text, lang, { immediate: true, onSettled });
         break;
       }
-      case 'award':
-        if (typeof message.value !== 'number' || message.value !== progress.current.stars + 1 || message.value > STAR_LIMIT) return;
-        updateProgress({ stars: message.value });
-        break;
     }
   }
 

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {buildWorld, addFriends} from './scene.js'
+import {orchardRound} from './tasks.js'
 import {activities} from './activities.js'
 import {createNarrator} from './narrator.js'
 import {createShore} from './shore.js'
@@ -106,14 +107,19 @@ function start(){
   const atSea=name=>name==='boat'||name==='ducks'
   const shore=createShore(w,{
     reduced,chime,
-    guide(line,voice){
+    guide(line,symbol,sizes,step){
       const message=$('message')
       message.hidden=false
       $('seaLine').textContent=line
-      const shape=voice===lines.heart?'heart':voice===lines.star?'medal':voice===lines.circle?'circle':'duck'
-      $('seaSymbol').setAttribute('href','#'+shape)
+      $('seaSymbol').setAttribute('href','#'+(symbol==='star'?'medal':symbol))
+      $('seaSymbol').parentElement.style.display=sizes?'none':''
+      $('duckGuide').hidden=!sizes
+      if(sizes)for(const [i,icon] of [...$('duckGuide').children].entries()){
+        icon.style.width=[2.35,1.8,1.3][sizes[i]]+'em'
+        icon.classList.toggle('current',i===step)
+      }
       message.onclick=()=>shore.repeat()
-      return say(voice)
+      return say(line)
     },
     finish:kind=>game.complete(kind)
   })
@@ -125,6 +131,7 @@ function start(){
   const ray=new T.Raycaster()
   const ground=new T.Plane(new T.Vector3(0,1,0),-.73)
   let count=0,theta=0,goal=0,time=0,wave=1.7,done=false,appleVoice,settling
+  let orchardTurn=0,orchard=orchardRound(orchardTurn)
   let width,height,scale,tip=true,paused=false,mode='map',replay='',active='',greeting=0
   let zoom=1,elevation=.495,press=null
   function resize(){
@@ -175,9 +182,15 @@ function start(){
     return [(1+a.x)*width/2,(1-a.y)*height/2]
   }
   function updateTask(){
-    $('slots').setAttribute('aria-label','已摘 '+count+' 个')
-    slots.forEach((el,i)=>el.classList.toggle('filled',i<count))
-    $('line').textContent=count===3?'摘齐啦！':count?'还差 '+(3-count)+' 个':'摘 3 个苹果'
+    const target=orchard.amount
+    $('slots').setAttribute('aria-label','已摘 '+count+' 个，共 '+target+' 个')
+    slots.forEach((el,i)=>{
+      el.toggleAttribute('hidden',i>=target)
+      el.classList.toggle('filled',i<count)
+    })
+    const color=orchard.yellow?'黄':'红'
+    $('task').classList.toggle('golden',mode==='math'&&orchard.yellow)
+    $('line').textContent=count===target?'摘齐啦！':(count?'还差 ':'摘 ')+(target-count)+' 个'+color+'苹果'
     $('hint').hidden=mode!=='math'
     $('slots').hidden=mode!=='math'
     $('again').hidden=mode!=='map'||!replay
@@ -196,16 +209,28 @@ function start(){
       greeting=time+1.2
     }
   }
-  function resetApples(){
+  function resetApples(turn){
+    orchardTurn=turn
+    orchard=orchardRound(turn)
     count=0;done=false
-    for(const f of fruit){
+    for(const [index,f] of fruit.entries()){
+      f.yellow=orchard.colors[index]
+      f.mesh.userData.setYellow(f.yellow)
+      f.button.setAttribute('aria-label',f.position+(f.yellow?'黄':'红')+'苹果')
       f.picked=0;f.button.hidden=false
       f.mesh.position.copy(f.origin);f.mesh.scale.setScalar(1);f.mesh.rotation.set(0,0,0)
     }
   }
+  function guideApples(){
+    const needed=orchard.amount-count
+    if(!needed)return
+    if(!count)say(lines[orchard.prompt])
+    else if(orchard.amount===2)say(lines[orchard.yellow?'orchard-gold-one':'orchard-one'])
+    else say(lines['last'+needed])
+  }
   function display(name,guide=true){
     // If a child leaves during the last apple's flight, keep their completed round.
-    if(count===3 && !done){
+    if(mode==='math' && name!=='math' && count===orchard.amount && !done){
       done=true
       game.saveRound('math')
       replay='math'
@@ -216,15 +241,17 @@ function start(){
     $('prize').hidden=true
     stopVoice()
     if(name==='math'){
-      if(done)resetApples()
+      // 重听提示或中途回岛时，保持同一轮苹果的颜色和位置。
+      const turn=game.turn('math')
+      if(orchardTurn!==turn)resetApples(turn)
       replay=''
-      tip=true
+      tip=orchard.amount===3
       destination.set(-.63,0,1.1)
       chime(659)
-      if(guide)say(count?lines['last'+(3-count)]:lines.orchard)
+      if(guide)guideApples()
     }else if(atSea(name)){
       destination.copy(home)
-      shore.start(name)
+      shore.start(name,game.turn(name))
     }else if(name==='decor')destination.set(.55,0,1.15)
     else if(name==='hanzi')destination.set(.41,0,1.66)
     else if(name==='letters')destination.set(-.68,0,1.33)
@@ -261,7 +288,7 @@ function start(){
       props.forEach((o,i)=>o.visible=!!(decor & (1<<i)))
     }
   })
-  $('hint').onclick=()=>game.play('math')
+  $('hint').onclick=guideApples
   $('again').onclick=()=>game.play(replay)
   $('sound').onclick=()=>{
     setSound(!sound)
@@ -269,6 +296,7 @@ function start(){
       chime(659)
       if(!$('quiz').hidden)$('question').click()
       else if(atSea(mode))$('message').click()
+      else if(mode==='math')guideApples()
       else say(lines.sound)
     }
   }
@@ -301,8 +329,17 @@ function start(){
     }
   }
   function pick(f){
-    if(f.picked||done||!['map','math'].includes(mode))return
-    if(mode==='map')game.play('math', false)
+    if(f.picked||done||count>=orchard.amount||!['map','math'].includes(mode))return
+    if(mode==='map'){
+      // 重玩要先看到本轮的颜色和数量，点地图上的苹果只带孩子进果园。
+      if(game.turn('math')>0){game.play('math');return}
+      game.play('math', false)
+    }
+    if(f.yellow!==orchard.yellow){
+      tip=true
+      say(lines[orchard.yellow?'gold-again':'red-again'])
+      return
+    }
     replay=''
     $('message').hidden=true
     tip=false;f.button.hidden=true
@@ -323,9 +360,10 @@ function start(){
   const fruit=apples.map((mesh,i)=>{
     const button=document.createElement('button')
     button.className='fruit'
-    button.setAttribute('aria-label',['左边的苹果','上面的苹果','右边的苹果'][i])
+    const position=['左边的','上面的','右边的'][i]
+    button.setAttribute('aria-label',position+'红苹果')
     $('targets').append(button)
-    const f={button,mesh,origin:mesh.position.clone(),picked:0}
+    const f={button,mesh,position,yellow:false,origin:mesh.position.clone(),picked:0}
     button.onclick=()=>pick(f)
     return f
   })
@@ -368,9 +406,13 @@ function start(){
     if(mode==='album'){game.map();return}
     if(mode==='hanzi'||mode==='letters'){$('question').click();return}
     if(mode==='decor'){greet('letters');return}
+    if(mode==='math'&&count===orchard.amount)return
     const a=target(e)
     if(atSea(mode)){shore.tap(a);return}
-    if(a===tree||a===bear||a===bin||apples.includes(a))game.play('math')
+    if(a===tree||a===bear||a===bin||apples.includes(a)){
+      if(mode==='math')guideApples()
+      else game.play('math')
+    }
     else if(a===friends.cat)game.play('hanzi')
     else if(a===friends.fox)game.play('letters')
     else if(a===house)game.showDecor()
@@ -460,10 +502,10 @@ function start(){
         m.rotation.z=.125*Math.sin(t*2+i*5)
         m.scale.setScalar(1+.044*Math.cos(t*3+i*4))
         const [x,y]=screen(m.getWorldPosition(new T.Vector3()))
-        f.button.hidden=orchardView
+        f.button.hidden=orchardView || done || count>=orchard.amount
         const size=Math.max(48,scale*1.18)
         Object.assign(f.button.style,{left:x+'px',top:y+'px',width:size+'px',height:size+'px'})
-        if(!guide||i===1)guide=[x,y]
+        if((mode==='map'||f.yellow===orchard.yellow)&&(!guide||i===1))guide=[x,y]
       }
     }
     const hand=$('hand')
@@ -472,11 +514,11 @@ function start(){
       hand.style.left=guide[0]+scale*.21+'px'
       hand.style.top=guide[1]+scale*.28+'px'
     }
-    if(landed===3&&!done&&appleVoice!==settling){
+    if(mode==='math'&&landed===orchard.amount&&!done&&appleVoice!==settling){
       settling=appleVoice
       const lastApple=appleVoice
       lastApple.then(()=>{
-        if(lastApple===appleVoice&&count===3&&!done){
+        if(mode==='math'&&lastApple===appleVoice&&count===orchard.amount&&!done){
           done=true
           game.complete('math')
         }

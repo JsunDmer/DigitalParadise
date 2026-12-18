@@ -216,16 +216,25 @@ function orchard(p) {
     ball(tree,0xb6e837,x,y,z,.13,.29,.07).rotation.z=a
   }
   bake(tree)
-  const apples=[[-4.34,2.72,1.13],[-3.15,3.81,1.36],[-1.96,2.72,1.13]].map(([x,y,z])=>{
-    const a=group(p,x,y,z)
-    for(const i of [-1,1])ball(a,0xff2132,i*.117,0,0,.362,.436,.424).rotation.z=-i*.25
-    ball(a,0xff2132,0,-.04,.016,.45,.385,.436)
+  function apple(skin) {
+    const a=new T.Group()
+    for(const i of [-1,1])ball(a,skin,i*.117,0,0,.362,.436,.424).rotation.z=-i*.25
+    ball(a,skin,0,-.04,.016,.45,.385,.436)
     stick(a,wood,[0,.27,0],[.055,.62,0],.043)
     ball(a,0x237e24,.19,.52,.025,.236,.11,.091).rotation.z=.49
     ball(a,0x94db26,.186,.563,.051,.194,.074,.082).rotation.z=.47
     ball(a,0xffc9a9,-.208,.235,.334,.078,.116,.036).rotation.z=-.52
     ball(a,milk,-.311,.125,.321,.036)
-    return bake(a)
+    return bake(a).children[0]
+  }
+  // 两种果皮共用模型，换题只切换几何体，不重新生成网格。
+  const red=apple(0xff2132), yellow=apple(0xffbd00)
+  const apples=[[-4.34,2.72,1.13],[-3.15,3.81,1.36],[-1.96,2.72,1.13]].map(([x,y,z])=>{
+    const a=group(p,x,y,z)
+    const mesh=red.clone()
+    a.add(mesh)
+    a.userData.setYellow=value=>{mesh.geometry=value?yellow.geometry:red.geometry}
+    return a
   })
   return {tree,apples}
 }
@@ -343,7 +352,7 @@ function duck(scene,x,z,s) {
 }
 export function makeBuoy(scene,kind) {
   const b=group(scene)
-  const color={heart:0xff1838,star:0xffc600,circle:0x0369ee}[kind]
+  const color={heart:0xff1838,star:0xffc600,circle:0x0369ee,triangle:0x14bd62,square:0x963eff,oval:0xff761c}[kind]
   cyl(b,color,0,.13,0,.56,.49,.23)
   cyl(b,milk,0,.25,0,.525,.553,.1)
   cyl(b,color,0,.321,0,.455,.528,.06)
@@ -352,6 +361,17 @@ export function makeBuoy(scene,kind) {
   badge.rotation.x=-.45
   if(kind==='circle') {
     loop(badge,color,0,0,0,.466,.144)
+  } else if(kind==='square') {
+    box(badge,color,0,0,0,1.01,1.01,.22,.095)
+  } else if(kind==='oval') {
+    ball(badge,color,0,0,0,.649,.388,.13)
+  } else if(kind==='triangle') {
+    const path=new T.Shape()
+    path.moveTo(0,.54)
+    path.lineTo(-.54,-.39)
+    path.lineTo(.54,-.39)
+    path.closePath()
+    shape(badge,new T.ExtrudeGeometry(path,{depth:.095,bevelSize:.056,bevelThickness:.074,bevelSegments:3}),color,0,0,0)
   } else if(kind==='star') {
     star(badge,0,0,0,.564,color)
   } else {
